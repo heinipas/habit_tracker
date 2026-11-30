@@ -1,9 +1,20 @@
 import os
 from dataclasses import dataclass
+from importlib.metadata import PackageNotFoundError, version as package_version
 
 
 class ConfigError(RuntimeError):
     """Raised when required configuration is missing."""
+
+
+def _resolve_version() -> str:
+    raw = os.environ.get("APP_VERSION", "").strip()
+    if raw and raw not in {"dev", "latest"}:
+        return raw
+    try:
+        return package_version("habit-sync-server")
+    except PackageNotFoundError:
+        return "dev"
 
 
 @dataclass(frozen=True)
@@ -26,10 +37,9 @@ class Settings:
             if origin.strip()
         ]
         db_path = os.environ.get("DB_PATH", "/app/data/habits.sqlite")
-        version = os.environ.get("APP_VERSION", "dev")
         return cls(
             api_key=api_key,
             cors_origins=cors_origins,
             db_path=db_path,
-            version=version,
+            version=_resolve_version(),
         )

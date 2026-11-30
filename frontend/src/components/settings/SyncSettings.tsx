@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { getApiKey, getServerUrl, saveSyncSettings } from '../../sync/settings';
-import { useSyncState, type ConnectionStatus } from '../../sync/store';
+import { getApiKey, getLastSyncedAt, getServerUrl, saveSyncSettings } from '../../sync/settings';
+import { setSyncState, useSyncState, type ConnectionStatus } from '../../sync/store';
 import { forcePull, forcePush, healthCheck, performSync } from '../../sync/syncClient';
 import { getUnsyncedSummary } from '../../sync/unsynced';
 
@@ -28,6 +28,8 @@ export const SyncSettings: React.FC = () => {
 
   const handleSave = () => {
     saveSyncSettings(serverUrl, apiKey);
+    const persistedLastSync = getLastSyncedAt();
+    setSyncState({ lastSyncAt: persistedLastSync > 0 ? persistedLastSync : null });
     setMessage('Settings saved — connecting…');
     void healthCheck();
     void performSync();

@@ -8,7 +8,7 @@ RUN pip install --no-cache-dir --prefix=/install .
 
 FROM python:3.14-slim
 
-ARG APP_VERSION=dev
+ARG APP_VERSION=
 ENV APP_VERSION=${APP_VERSION}
 
 RUN groupadd --system app && useradd --system --gid app --home /app app
