@@ -25,28 +25,37 @@ export const DatePicker: React.FC<DatePickerProps> = ({ selectedDate, onDateChan
       style={{
         marginBottom: '1rem',
         display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
-        flexWrap: 'wrap',
         gap: '0.4rem'
       }}
     >
-      <label htmlFor="tracker-date"><strong>Date: </strong></label>
       <input
         id="tracker-date"
         type="date"
+        aria-label="Date"
         value={selectedDate}
         onChange={(e) => onDateChange(e.target.value)}
         style={{ width: '9.5rem', maxWidth: '100%', minWidth: 0 }}
       />
-      <button type="button" onClick={() => onDateChange(getShiftedDate(-1))}>
-        &larr; Prev Day
-      </button>
-      <button type="button" onClick={() => onDateChange(getTodayDate())}>
-        Today
-      </button>
-      <button type="button" onClick={() => onDateChange(getShiftedDate(1))}>
-        Next Day &rarr;
-      </button>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          flexWrap: 'wrap',
+          gap: '0.4rem'
+        }}
+      >
+        <button type="button" onClick={() => onDateChange(getShiftedDate(-1))}>
+          &larr; Prev Day
+        </button>
+        <button type="button" onClick={() => onDateChange(getTodayDate())}>
+          Today
+        </button>
+        <button type="button" onClick={() => onDateChange(getShiftedDate(1))}>
+          Next Day &rarr;
+        </button>
+      </div>
     </div>
   );
 };

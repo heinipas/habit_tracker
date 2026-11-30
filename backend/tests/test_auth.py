@@ -66,3 +66,14 @@ def test_sync_ignores_extra_client_fields(client, auth_headers):
     assert len(response.json()["habits"]) == 1
     # The `synced` field must not be echoed back.
     assert "synced" not in response.json()["habits"][0]
+
+
+def test_settings_ignores_latest_app_version_and_uses_explicit_version(monkeypatch):
+    from app.config import Settings
+
+    monkeypatch.setenv("API_KEY", "test-secret")
+    monkeypatch.setenv("APP_VERSION", "latest")
+    assert Settings.from_env().version != "latest"
+
+    monkeypatch.setenv("APP_VERSION", "1.2.3")
+    assert Settings.from_env().version == "1.2.3"

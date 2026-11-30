@@ -234,6 +234,22 @@ describe('Sync client', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(getSyncState().status).toBe('unconfigured');
   });
+
+  it('retains persisted lastSyncAt on startup/reset when offline', async () => {
+    saveSyncSettings(SERVER, API_KEY);
+    setLastSyncedAt(54321);
+    resetSyncState();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValue(new TypeError('offline'))
+    );
+
+    await performSync();
+
+    expect(getSyncState().status).toBe('disconnected');
+    expect(getSyncState().lastSyncAt).toBe(54321);
+  });
 });
 
 describe('Sync settings', () => {

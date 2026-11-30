@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { getLastSyncedAt } from './settings';
 
 export type ConnectionStatus = 'unconfigured' | 'connected' | 'disconnected' | 'error';
 
@@ -11,16 +12,19 @@ export interface SyncState {
   serverVersion: string | null;
 }
 
-const initialState: SyncState = {
-  status: 'unconfigured',
-  syncing: false,
-  lastSyncAt: null,
-  lastCheckedAt: null,
-  lastError: null,
-  serverVersion: null
-};
+function getInitialState(): SyncState {
+  const persistedLastSync = getLastSyncedAt();
+  return {
+    status: 'unconfigured',
+    syncing: false,
+    lastSyncAt: persistedLastSync > 0 ? persistedLastSync : null,
+    lastCheckedAt: null,
+    lastError: null,
+    serverVersion: null
+  };
+}
 
-let state: SyncState = initialState;
+let state: SyncState = getInitialState();
 const listeners = new Set<() => void>();
 
 export function getSyncState(): SyncState {
@@ -33,7 +37,7 @@ export function setSyncState(patch: Partial<SyncState>): void {
 }
 
 export function resetSyncState(): void {
-  setSyncState(initialState);
+  setSyncState(getInitialState());
 }
 
 export function subscribeSyncState(listener: () => void): () => void {

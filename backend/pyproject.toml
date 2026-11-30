@@ -1,6 +1,6 @@
 [project]
 name = "habit-sync-server"
-version = "0.1.0"
+version = "0.1.1"
 description = "Self-hosted sync server for the Habit Tracker PWA"
 requires-python = ">=3.14"
 dependencies = [
