@@ -4,6 +4,7 @@ node_modules/
 dist/
 .vite/
 *.log
+opencode.json
 
 # Sync server (SQLite data, Python caches)
 data/

@@ -17,13 +17,12 @@ Build an open-source, privacy-preserving, local-first habit tracking Progressive
 Habits can be marked as positive (`is_good: true`) or negative (`is_good: false`), and support `binary` (boolean) and `float` (numeric) values.
 Each habit defines:
 - **`default_value` (`number | null`):** Controls how unlogged days are treated in statistics and plots. `null` means unlogged days are ignored/missing (e.g. body weight, sleep hours). A fixed number (e.g. `0`) means unlogged days count as that value (e.g. `0` alcohol units, `0` km cycled).
-- **`default_picker_value` (`number | null` in `config_json`):** Default value for the daily logging UI tailored to the widget type (checkbox state for toggle; numeric value for numeric, counter, and pre-filling the custom delta field for preset accumulator).
+- **`default_picker_value` (`number | null` in `config_json`):** Default value for the daily logging UI tailored to the widget type (checkbox state for toggle; numeric value for counter; pre-filling the custom delta field for preset accumulator).
 
-The UI renders input controls dynamically based on a `widget_type` (`'toggle' | 'counter' | 'numeric' | 'preset_accumulator'`) and `config_json` stored per habit:
+The UI renders input controls dynamically based on a `widget_type` (`'toggle' | 'counter' | 'preset_accumulator'`) and `config_json` stored per habit:
 1. **Binary Toggle (`toggle`):** Simple done/not-done checkmark (`0` or `1`).
-2. **Counter (`counter`):** Stepper (`+{step}` / `-{step}`).
-3. **Numeric Input (`numeric`):** Direct numeric entry (e.g., kilometers cycled, hours slept).
-4. **Preset Accumulator (`preset_accumulator`):** Configurable quick-tap buttons that add predefined values to the day's cumulative total, plus a custom delta entry field and direct total correction.
+2. **Counter (`counter`):** Stepper (`+{step}` / `-{step}`) combined with a direct numeric input field (e.g., kilometers cycled, hours slept).
+3. **Preset Accumulator (`preset_accumulator`):** Configurable quick-tap buttons that add predefined values to the day's cumulative total, plus a custom delta entry field and direct total correction.
    - *Example (Alcohol tracking):* Tapping "Beer 3.3dl" adds `1.0`, "Beer 5.0dl" adds `1.5`, "Wine Glass" adds `1.0` to a unified `alcohol_units` habit log.
 
 *(Virtual/calculated metrics evaluated from other habits via formula are handled separately in a dedicated `derived_metrics` table, not as habit input widgets.)*
@@ -67,7 +66,7 @@ The UI renders input controls dynamically based on a `widget_type` (`'toggle' | 
 ### Key Architectural Decisions
 1. **Frontend (GitHub Pages):** Static PWA bundle (React/Svelte/Vue + Service Worker) using IndexedDB (e.g., Dexie.js) as the primary local store.
 2. **Backend (Raspberry Pi / Self-Hosted):** Minimal REST server with CORS enabled (to accept requests from GitHub Pages origins) and SQLite for zero-maintenance persistence.
-3. **HTTPS & Networking:** Because GitHub Pages is served over HTTPS, browsers block plain HTTP requests (Mixed Content), so the backend must be reached over HTTPS. **Current choice: Tailscale VPN on the Raspberry Pi**—`tailscale serve` terminates HTTPS for `https://raspberrypi.<tailscale_number>.ts.net` (local port 8090) and forwards to the Dockerized server on `127.0.0.1:8080`. This requires no router port forwarding and keeps the API private to the tailnet (client devices must run the Tailscale app). The setup is deliberately **tunnel-agnostic**: switching later to **Tailscale Funnel** or **Cloudflare Tunnel** (public HTTPS without VPN clients) requires no application or database changes—only the *Sync Server URL* entered in Settings.
+3. **HTTPS & Networking:** Because GitHub Pages is served over HTTPS, browsers block plain HTTP requests (Mixed Content), so the backend must be reached over HTTPS. **Current choice: Tailscale VPN on the Raspberry Pi**—`tailscale serve` terminates HTTPS for `https://raspberrypi.<tailscale_number>.ts.net` (local port 8090) and forwards to the Dockerized server published on `127.0.0.1:8090` (container port 8080). This requires no router port forwarding and keeps the API private to the tailnet (client devices must run the Tailscale app). The setup is deliberately **tunnel-agnostic**: switching later to **Tailscale Funnel** or **Cloudflare Tunnel** (public HTTPS without VPN clients) requires no application or database changes—only the *Sync Server URL* entered in Settings.
 
 ---
 
@@ -83,7 +82,7 @@ All synced tables use client-generated UUIDs, millisecond timestamps (`updated_a
 - `unit` (TEXT)
 - `is_good` (INTEGER DEFAULT 1)
 - `default_value` (REAL — `NULL` for missing/unrecorded stats, or number like `0` for fixed baseline)
-- `widget_type` (TEXT: `'toggle' | 'counter' | 'numeric' | 'preset_accumulator'`)
+- `widget_type` (TEXT: `'toggle' | 'counter' | 'preset_accumulator'`)
 - `config_json` (TEXT — JSON storing widget presets, optional `default_picker_value`, optional `target` `{ value, period, operator }`, color/icon)
 - `updated_at` (INTEGER — Unix epoch ms)
 - `deleted` (INTEGER DEFAULT 0)
@@ -155,9 +154,11 @@ Example `docker-compose.yml`:
         image: ghcr.io/yourusername/habit-sync-server:latest
         restart: unless-stopped
         ports:
-          - "8080:8080"
+          - "127.0.0.1:8090:8080"
         environment:
           - API_KEY=change_this_to_a_strong_secret
+          - CORS_ORIGINS=https://yourusername.github.io
+          - DB_PATH=/app/data/habits.sqlite
         volumes:
           - ./data:/app/data
 
@@ -180,7 +181,7 @@ Build incrementally—starting with a functional, barebones unstyled HTML/JS cor
 
 ### Sprint 1: Barebones Local MVP (Unstyled HTML / Core Data)
 - Scaffold frontend project (with minimal/plain HTML—no styling effort yet) + IndexedDB (Dexie.js).
-- Implement CRUD forms for `habits` (`toggle`, `counter`, `numeric`, `preset_accumulator`) and `habit_logs` with soft deletes (`deleted = 1`).
+- Implement CRUD forms for `habits` (`toggle`, `counter`, `preset_accumulator`) and `habit_logs` with soft deletes (`deleted = 1`).
 - Render a basic daily logger view (buttons/inputs per habit) and a plain HTML table showing recent entries.
 - Add manual JSON Export/Import in Settings so data is already safe and portable.
 

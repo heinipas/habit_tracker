@@ -95,6 +95,7 @@ Settings → **Sync Server URL** `https://raspberrypi.<tailscale_number>.ts.net`
 | Red dot, tooltip `401` | API key mismatch | Align Settings key with `docker-compose.yml`, `docker compose up -d` |
 | Red dot, tooltip `404` | Wrong URL (path or port appended) | Use `https://raspberrypi.<n>.ts.net` exactly |
 | `curl` to `.ts.net` fails | `tailscale serve` not running | `tailscale serve status`, re-run `tailscale serve --bg 8090` |
+| Using `http://<host-ip>:8090` in Settings does nothing | GitHub Pages is HTTPS; browsers block plain-HTTP requests (mixed content) | Reach the API through Tailscale serve/Funnel or Cloudflare Tunnel (HTTPS)—not directly over HTTP |
 | CORS error in browser devtools | Frontend origin not allowed | Add it to `CORS_ORIGINS`, recreate container |
 | Sync seems stuck with old data | Device clock far behind (LWW uses timestamps) | Fix clocks (NTP) on both devices |
 

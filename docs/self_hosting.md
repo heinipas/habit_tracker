@@ -45,9 +45,13 @@ curl http://127.0.0.1:8090/api/v1/health
 # {"status":"ok","server_time":1763856000000,"version":"0.1.0"}
 ```
 
-In the app: **Settings → Sync Server URL** (e.g. `https://raspberrypi.<n>.ts.net`,
-or `http://<host-ip>:8090` for LAN-only plain HTTP—browsers only allow plain HTTP from
-`http://` frontends), **API Key** → Save → **Sync Now** → green dot.
+In the app: **Settings → Sync Server URL** (e.g. `https://raspberrypi.<n>.ts.net`),
+**API Key** → Save → **Sync Now** → green dot.
+
+> The URL **must use HTTPS**: the frontend is served from GitHub Pages over HTTPS, so
+> browsers block plain-HTTP (mixed-content) requests. A URL like
+> `http://<host-ip>:8090` will not work from the hosted app—expose the loopback port
+> through one of the TLS options in [networking.md](./networking.md) instead.
 
 ## 3. Update
 

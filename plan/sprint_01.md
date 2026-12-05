@@ -9,7 +9,7 @@ Per the project specification in [initial_plan.md](file:///Users/pascalheiniger/
 ### Core Deliverables
 1. **Frontend Architecture & Scaffolding:** Vite + React 19 + TypeScript structured under `frontend/`.
 2. **IndexedDB Data Layer (Dexie.js):** Client schemas for `habits`, `habit_logs`, and forward-compatible `plot_views` with UUID keys, soft deletes (`deleted = 1`), and `synced` flags.
-3. **Habit CRUD Management:** Create, list, edit, and soft-delete habit definitions supporting `toggle`, `counter`, `numeric`, and generic `preset_accumulator`.
+3. **Habit CRUD Management:** Create, list, edit, and soft-delete habit definitions supporting `toggle`, `counter`, and generic `preset_accumulator`.
 4. **Daily Habit Tracker View:** Date navigation and dynamic modular widgets allowing fast daily logging.
 5. **Direct Entry Editing & Corrections:** Ability to directly edit or correct any log value for any habit on any date (e.g. manually overriding or fixing accumulator unit totals).
 6. **Recent Logs History Table:** View, filter, and edit/delete past entries in a plain HTML table.
@@ -59,7 +59,6 @@ habit_tracker/
     │   │   │   ├── widgets/
     │   │   │   │   ├── ToggleWidget.tsx
     │   │   │   │   ├── CounterWidget.tsx
-    │   │   │   │   ├── NumericWidget.tsx
     │   │   │   │   └── PresetAccumulatorWidget.tsx
     │   │   │   └── DirectValueEditor.tsx # Quick direct correction for any habit value
     │   │   ├── habits/             # Habit creation & configuration forms
@@ -120,7 +119,7 @@ export const db = new HabitTrackerDB();
 - `unit`: `string | null` (e.g. `"km"`, `"hours"`, `"units"`, `null`)
 - `is_good`: `boolean` (positive habit vs negative/bad habit)
 - `default_value`: `number | null` (`null` = unlogged days are ignored/missing in stats; fixed number e.g. `0` = unlogged days count as that number)
-- `widget_type`: `'toggle' | 'counter' | 'numeric' | 'preset_accumulator'`
+- `widget_type`: `'toggle' | 'counter' | 'preset_accumulator'`
 - `config_json`: `string` (Serialized JSON holding widget presets with optional emojis, optional `default_picker_value` for pre-populating daily inputs, color/icon, target)
 - `updated_at`: `number` (Epoch ms timestamp)
 - `deleted`: `number` (`0` for active, `1` for soft-deleted)
@@ -172,11 +171,10 @@ export const db = new HabitTrackerDB();
      - `Unit`: optional string.
      - `Is Good`: checkbox (defaults to checked).
      - `Statistical Default Value` (`default_value`): number or empty (`null`). Helper text explains: *Leave empty if unlogged days are ignored/missing in averages and plots (e.g. Weight, Sleep); or enter a number like 0 if unlogged days count as that value (e.g. 0 km biked, 0 units consumed)*.
-     - `Default Picker Value` (`default_picker_value` in `config_json`): Widget-specific pre-fill: checkbox for binary toggle; numeric pre-fill for numeric and counter; custom delta pre-fill for preset accumulator.
+     - `Default Picker Value` (`default_picker_value` in `config_json`): Widget-specific pre-fill: checkbox for binary toggle; numeric pre-fill for counter; custom delta pre-fill for preset accumulator.
   2. `Widget Type` selector:
      - `toggle`: Restricted to `binary` data type.
-     - `counter`: Available for `float` data type (with configurable step).
-     - `numeric`: Available for `float` data type.
+     - `counter`: Available for `float` data type (with configurable step and direct numeric input).
      - `preset_accumulator`: Available for `float` data type.
   3. Editing: Users can modify name, unit, statistical default, picker default, and widget configurations.
   4. Soft Delete: Deleting a habit updates `deleted = 1`, `updated_at = Date.now()`, `synced = 0`. The habit immediately disappears from the active tracker and active habit list.
@@ -198,9 +196,7 @@ export const db = new HabitTrackerDB();
   2. **Counter (`CounterWidget`):**
      - `[-]` and `[+]` buttons incrementing or decrementing by `1` (or step defined in config).
      - Inline number input allowing direct manual entry.
-  3. **Numeric Input (`NumericWidget`):**
-     - Direct numeric input with submit/blur save and display of unit label.
-  4. **Preset Accumulator (`PresetAccumulatorWidget`):**
+  3. **Preset Accumulator (`PresetAccumulatorWidget`):**
      - Displays the current day's cumulative total (e.g. `Current: 3.5 units`).
      - Renders configurable quick-tap preset buttons defined in the habit's `config_json` (e.g. `+1.0`, `+1.5`, `+0.5`). Tapping adds the delta to the current value.
      - Optional custom delta field: user can enter an arbitrary increment (e.g. `+2.2`) and tap `[Add]`.
@@ -257,7 +253,7 @@ export const db = new HabitTrackerDB();
   - Verify backup import restore and merge conflict resolution.
 
 ### Manual Verification Checklist
-1. **Habit Creation:** Create habits for each widget type (`toggle`, `counter`, `numeric`, `preset_accumulator` with generic presets).
+1. **Habit Creation:** Create habits for each widget type (`toggle`, `counter`, `preset_accumulator` with generic presets).
 2. **Daily Logging:** Log values on today's date using each widget type; navigate to yesterday and verify date isolation.
 3. **Value Correction:** Use the `preset_accumulator` to tap multiple presets, then use the direct editor to correct the total; verify the updated total is preserved.
 4. **History Table:** Navigate to History tab; verify recent logs match input; edit a log value and soft-delete an entry.
