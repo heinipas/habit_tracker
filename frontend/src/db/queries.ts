@@ -2,6 +2,7 @@ import { db } from './db';
 import type { Habit, HabitLog, BackupPayload, DerivedMetric } from '../types';
 import { analyzeFormula } from '../formula';
 import { parseDerivedMetricConfig, serializeDerivedMetricConfig } from '../types';
+import { nextBinaryCycleAction } from '../utils/habitDisplay';
 
 /**
  * Get all active (non-deleted) habits
@@ -247,6 +248,35 @@ export async function softDeleteHabitLog(id: string): Promise<void> {
     updated_at: Date.now(),
     synced: 0
   });
+}
+
+/**
+ * Remove the active log for a habit/date pair (shared numeric editor "Clear").
+ * A soft-deleted row is kept so the deletion can sync; a missing log is a
+ * no-op.
+ */
+export async function clearHabitLogForDate(habitId: string, date: string): Promise<void> {
+  const existing = await getLogForHabitAndDate(habitId, date);
+  if (existing) {
+    await softDeleteHabitLog(existing.id);
+  }
+}
+
+/**
+ * Advance a binary habit through missing → done (1) → not done (0) → missing.
+ */
+export async function cycleBinaryHabitLog(habitId: string, date: string): Promise<void> {
+  const existing = await getLogForHabitAndDate(habitId, date);
+  const action = nextBinaryCycleAction(existing?.value);
+
+  if (action.type === 'upsert') {
+    await upsertHabitLog(habitId, date, action.value);
+    return;
+  }
+
+  if (existing) {
+    await softDeleteHabitLog(existing.id);
+  }
 }
 
 /**

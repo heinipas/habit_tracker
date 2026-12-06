@@ -44,6 +44,12 @@ export const HabitForm: React.FC<HabitFormProps> = ({ existingHabit, onDone, onC
   const [counterStep, setCounterStep] = useState<string>(
     initialConfig.step != null ? String(initialConfig.step) : '1'
   );
+  const [minValue, setMinValue] = useState<string>(
+    initialConfig.min != null ? String(initialConfig.min) : ''
+  );
+  const [maxValue, setMaxValue] = useState<string>(
+    initialConfig.max != null ? String(initialConfig.max) : ''
+  );
   const [presets, setPresets] = useState<PresetItem[]>(initialConfig.presets || []);
   const [color, setColor] = useState<string>(initialConfig.color || '');
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +59,8 @@ export const HabitForm: React.FC<HabitFormProps> = ({ existingHabit, onDone, onC
     if (newType === 'binary') {
       setWidgetType('toggle');
       setDefaultPickerValue('');
+      setMinValue('');
+      setMaxValue('');
       // Restrict default value to null, 0, or 1
       if (defaultValue !== '' && defaultValue !== '0' && defaultValue !== '1') {
         setDefaultValue('');
@@ -92,12 +100,42 @@ export const HabitForm: React.FC<HabitFormProps> = ({ existingHabit, onDone, onC
       parsedDefaultPicker = !isNaN(num) ? num : null;
     }
 
+    // Optional numeric scale bounds: both or neither, with max > min.
+    let parsedMin: number | undefined;
+    let parsedMax: number | undefined;
+    if (dataType !== 'binary') {
+      const minText = minValue.trim();
+      const maxText = maxValue.trim();
+
+      if ((minText === '') !== (maxText === '')) {
+        setError('Set both Min and Max, or leave both empty.');
+        return;
+      }
+
+      if (minText !== '') {
+        const minNum = Number(minText);
+        const maxNum = Number(maxText);
+        if (!Number.isFinite(minNum) || !Number.isFinite(maxNum)) {
+          setError('Min and Max must be valid numbers.');
+          return;
+        }
+        if (maxNum <= minNum) {
+          setError('Max must be greater than Min.');
+          return;
+        }
+        parsedMin = minNum;
+        parsedMax = maxNum;
+      }
+    }
+
     const config: HabitConfig = {
       ...initialConfig,
       step: parsedStep && parsedStep > 0 ? parsedStep : undefined,
       presets: widgetType === 'preset_accumulator' ? presets : undefined,
       // No picker default for binary toggles: the checkbox always starts unchecked
       default_picker_value: widgetType === 'toggle' ? undefined : parsedDefaultPicker,
+      min: parsedMin,
+      max: parsedMax,
       color: color || undefined
     };
 
@@ -267,6 +305,43 @@ export const HabitForm: React.FC<HabitFormProps> = ({ existingHabit, onDone, onC
           )}
         </small>
       </div>
+
+      {/* Optional background-scaling bounds for numeric tracker cells */}
+      {dataType !== 'binary' && (
+        <div style={{ marginBottom: '0.75rem' }}>
+          <strong>Cell Color Scale (Optional): </strong>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+            <label htmlFor="habit-min-value" style={{ fontSize: '0.9rem' }}>
+              Min
+            </label>
+            <input
+              id="habit-min-value"
+              type="number"
+              step="any"
+              value={minValue}
+              onChange={(e) => setMinValue(e.target.value)}
+              placeholder="e.g. 0"
+              style={{ width: '90px' }}
+            />
+            <label htmlFor="habit-max-value" style={{ fontSize: '0.9rem' }}>
+              Max
+            </label>
+            <input
+              id="habit-max-value"
+              type="number"
+              step="any"
+              value={maxValue}
+              onChange={(e) => setMaxValue(e.target.value)}
+              placeholder="e.g. 10"
+              style={{ width: '90px' }}
+            />
+          </div>
+          <small style={{ color: '#555' }}>
+            Set both or neither, with Max greater than Min. Used only for background
+            color scaling in the seven-day strip; values are never clamped.
+          </small>
+        </div>
+      )}
 
       {/* Widget-specific default picker value (not available for binary toggles) */}
       {widgetType !== 'toggle' && (

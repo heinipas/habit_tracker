@@ -2,32 +2,27 @@ import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { DatePicker } from '../common/DatePicker';
+import { NumericEditPopup } from '../common/NumericEditPopup';
+import { SevenDayStrip } from './SevenDayStrip';
 import { ToggleWidget } from './widgets/ToggleWidget';
 import { CounterWidget } from './widgets/CounterWidget';
 import { PresetAccumulatorWidget } from './widgets/PresetAccumulatorWidget';
 import { softDeleteHabitLog, reorderHabits } from '../../db/queries';
-import type { Habit, HabitConfig, HabitLog } from '../../types';
+import { getTrailingDateKeys, todayDateKey } from '../../utils/date';
+import { getHabitColor } from '../../utils/habitDisplay';
+import type { Habit, HabitLog } from '../../types';
 
-// Optional border color from config_json; no schema change needed (free-form JSON)
-const getHabitColor = (habit: Habit): string | undefined => {
-  try {
-    const config: HabitConfig = JSON.parse(habit.config_json || '{}');
-    return config.color || undefined;
-  } catch {
-    return undefined;
-  }
-};
+const EMPTY_LOG_MAP: ReadonlyMap<string, HabitLog> = new Map();
+
+interface NumericEditTarget {
+  habitId: string;
+  date: string;
+}
 
 export const DailyTracker: React.FC = () => {
-  const getTodayDate = (): string => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
-  const [selectedDate, setSelectedDate] = useState<string>(getTodayDate());
+  const [selectedDate, setSelectedDate] = useState<string>(() => todayDateKey());
+  const [numericEdit, setNumericEdit] = useState<NumericEditTarget | null>(null);
+  const today = todayDateKey();
 
   // Reactive query for active habits (deleted === 0)
   const habits = useLiveQuery(
@@ -35,17 +30,29 @@ export const DailyTracker: React.FC = () => {
     []
   );
 
-  // Reactive query for logs on selected date
-  const logs = useLiveQuery(
-    () => db.habit_logs.where('date').equals(selectedDate).filter((l) => l.deleted === 0).toArray(),
-    [selectedDate]
+  // Logs for the seven-day strip, grouped by habit and date.
+  const stripDates = getTrailingDateKeys(selectedDate, 7);
+  const stripStart = stripDates[0];
+  const stripEnd = stripDates[stripDates.length - 1];
+
+  const stripLogs = useLiveQuery(
+    () =>
+      db.habit_logs
+        .where('date')
+        .between(stripStart, stripEnd, true, true)
+        .filter((log) => log.deleted === 0)
+        .toArray(),
+    [stripStart, stripEnd]
   );
 
-  const logsByHabitId = new Map<string, HabitLog>();
-  if (logs) {
-    for (const log of logs) {
-      logsByHabitId.set(log.habit_id, log);
+  const logsByHabitAndDate = new Map<string, Map<string, HabitLog>>();
+  for (const log of stripLogs ?? []) {
+    let byDate = logsByHabitAndDate.get(log.habit_id);
+    if (!byDate) {
+      byDate = new Map<string, HabitLog>();
+      logsByHabitAndDate.set(log.habit_id, byDate);
     }
+    byDate.set(log.date, log);
   }
 
   const handleReset = async (logId: string) => {
@@ -80,8 +87,7 @@ export const DailyTracker: React.FC = () => {
     opacity: disabled ? 0.4 : 1
   });
 
-  const renderWidget = (habit: Habit) => {
-    const log = logsByHabitId.get(habit.id);
+  const renderWidget = (habit: Habit, log?: HabitLog) => {
     switch (habit.widget_type) {
       case 'toggle':
         return <ToggleWidget habit={habit} log={log} date={selectedDate} />;
@@ -94,6 +100,14 @@ export const DailyTracker: React.FC = () => {
     }
   };
 
+  const numericEditHabit = numericEdit
+    ? orderedHabits.find((habit) => habit.id === numericEdit.habitId)
+    : undefined;
+  const numericEditLog =
+    numericEdit && numericEditHabit
+      ? logsByHabitAndDate.get(numericEditHabit.id)?.get(numericEdit.date)
+      : undefined;
+
   return (
     <div>
       <h2>Daily Tracker</h2>
@@ -104,9 +118,12 @@ export const DailyTracker: React.FC = () => {
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {orderedHabits.map((habit, index) => {
-            const log = logsByHabitId.get(habit.id);
+            const logsByDate = logsByHabitAndDate.get(habit.id) ?? EMPTY_LOG_MAP;
+            const log = logsByDate.get(selectedDate);
             const hasEntry = !!log;
-            const isShaded = !hasEntry;
+            // A configured statistical default displays like a recorded value,
+            // so only truly missing days get the shaded "(n/a)" treatment.
+            const isShaded = !hasEntry && habit.default_value == null;
 
             return (
               <fieldset
@@ -131,8 +148,27 @@ export const DailyTracker: React.FC = () => {
                     </small>
                   )}
                 </legend>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-                  <div style={{ flex: 1 }}>{renderWidget(habit)}</div>
+
+                <SevenDayStrip
+                  habit={habit}
+                  anchorDate={selectedDate}
+                  logsByDate={logsByDate}
+                  today={today}
+                  onOpenNumericEditor={(date) =>
+                    setNumericEdit({ habitId: habit.id, date })
+                  }
+                />
+
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '1rem',
+                    marginTop: '0.6rem'
+                  }}
+                >
+                  <div style={{ flex: 1 }}>{renderWidget(habit, log)}</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     {hasEntry && (
                       <button
@@ -180,6 +216,16 @@ export const DailyTracker: React.FC = () => {
             );
           })}
         </div>
+      )}
+
+      {numericEdit && numericEditHabit && (
+        <NumericEditPopup
+          key={`${numericEditHabit.id}:${numericEdit.date}`}
+          habit={numericEditHabit}
+          date={numericEdit.date}
+          log={numericEditLog}
+          onClose={() => setNumericEdit(null)}
+        />
       )}
     </div>
   );
