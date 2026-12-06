@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS habit_logs (
     UNIQUE (habit_id, date)
 );
 
+-- TODO(next database migration): promote the derived metric's `default_value`
+-- out of `config_json` into a first-class column matching
+-- habits.default_value. Sprint 03 keeps it in `config_json` on purpose so no
+-- schema migration is required.
 CREATE TABLE IF NOT EXISTS derived_metrics (
     id          TEXT PRIMARY KEY,
     name        TEXT NOT NULL,

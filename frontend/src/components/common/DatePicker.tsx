@@ -5,6 +5,15 @@ interface DatePickerProps {
   onDateChange: (newDate: string) => void;
 }
 
+const controlHeight = '2.3rem';
+
+const dateButtonStyle: React.CSSProperties = {
+  minHeight: controlHeight,
+  padding: '0.4rem 0.75rem',
+  fontSize: '0.9rem',
+  cursor: 'pointer'
+};
+
 export const DatePicker: React.FC<DatePickerProps> = ({ selectedDate, onDateChange }) => {
   const getShiftedDate = (days: number): string => {
     const d = new Date(selectedDate + 'T12:00:00'); // Use noon to avoid timezone shift
@@ -36,7 +45,15 @@ export const DatePicker: React.FC<DatePickerProps> = ({ selectedDate, onDateChan
         aria-label="Date"
         value={selectedDate}
         onChange={(e) => onDateChange(e.target.value)}
-        style={{ width: '9.5rem', maxWidth: '100%', minWidth: 0 }}
+        style={{
+          width: '9.5rem',
+          maxWidth: '100%',
+          minWidth: 0,
+          minHeight: controlHeight,
+          padding: '0 0.5rem',
+          boxSizing: 'border-box',
+          fontSize: '0.95rem'
+        }}
       />
       <div
         style={{
@@ -46,13 +63,13 @@ export const DatePicker: React.FC<DatePickerProps> = ({ selectedDate, onDateChan
           gap: '0.4rem'
         }}
       >
-        <button type="button" onClick={() => onDateChange(getShiftedDate(-1))}>
+        <button type="button" onClick={() => onDateChange(getShiftedDate(-1))} style={dateButtonStyle}>
           &larr; Prev Day
         </button>
-        <button type="button" onClick={() => onDateChange(getTodayDate())}>
+        <button type="button" onClick={() => onDateChange(getTodayDate())} style={dateButtonStyle}>
           Today
         </button>
-        <button type="button" onClick={() => onDateChange(getShiftedDate(1))}>
+        <button type="button" onClick={() => onDateChange(getShiftedDate(1))} style={dateButtonStyle}>
           Next Day &rarr;
         </button>
       </div>

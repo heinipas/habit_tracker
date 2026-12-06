@@ -11,6 +11,7 @@ import {
 } from '../sync/settings';
 import { getSyncState, resetSyncState } from '../sync/store';
 import { cancelScheduledSync, forcePull, healthCheck, performSync } from '../sync/syncClient';
+import { parseDerivedMetricConfig } from '../types';
 
 const SERVER = 'https://raspberrypi.example.ts.net';
 const API_KEY = 'test-key';
@@ -77,6 +78,45 @@ describe('Sync client', () => {
     expect(getLastSyncedAt()).toBe(12345);
     expect(getSyncState().status).toBe('connected');
     expect(getSyncState().lastError).toBeNull();
+  });
+
+  it('round-trips derived-metric config through sync', async () => {
+    const config = { default_value: 5, min_value: 0, max_value: 10, color: '#22c55e' };
+    const metricId = crypto.randomUUID();
+
+    await db.derived_metrics.add({
+      id: metricId,
+      name: 'Score',
+      emoji: '⭐',
+      unit: 'pts',
+      is_good: true,
+      formula: '{habit:h1}',
+      config_json: JSON.stringify(config),
+      updated_at: 1000,
+      deleted: 0,
+      synced: 0
+    });
+    saveSyncSettings(SERVER, API_KEY);
+
+    const fetchMock = vi.fn().mockImplementation(async (_url: string, init: RequestInit) => {
+      const request = JSON.parse(String(init.body));
+      return {
+        status: 200,
+        ok: true,
+        json: async () => ({ ...emptyPayload(222), derived_metrics: request.derived_metrics })
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await performSync();
+
+    const request = JSON.parse(String(fetchMock.mock.calls[0][1].body));
+    expect(request.derived_metrics).toHaveLength(1);
+    expect(parseDerivedMetricConfig(request.derived_metrics[0].config_json)).toEqual(config);
+
+    const stored = await db.derived_metrics.get(metricId);
+    expect(stored?.synced).toBe(1);
+    expect(parseDerivedMetricConfig(stored?.config_json)).toEqual(config);
   });
 
   it('leaves rows unsynced and reports disconnected on network failure', async () => {
@@ -148,7 +188,7 @@ describe('Sync client', () => {
   it('force pull keeps local rows newer than the server queued for push', async () => {
     const habit = await seedHabit({ name: 'Newer Local' });
     saveSyncSettings(SERVER, API_KEY);
-    await db.habits.update(habit.id, { updated_at: 7000 });
+    await db.habits.update(habit.id, { updated_at: 7000, synced: 1 });
 
     vi.stubGlobal(
       'fetch',

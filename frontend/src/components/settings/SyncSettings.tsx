@@ -43,8 +43,8 @@ export const SyncSettings: React.FC = () => {
   const handleForcePull = async () => {
     setMessage(null);
     const confirmed = window.confirm(
-      'Force Pull: overwrite local data with the server?\n\n' +
-        'Server data wins on conflicts. Local changes newer than the server are kept and will be pushed afterwards.'
+      'Force Pull: download the full server state without pushing local rows first?\n\n' +
+        'For matching IDs, the newer timestamp wins; ties keep the local copy. Local-only rows are kept and queued to sync. No local rows are deleted.'
     );
     if (confirmed) {
       await forcePull();
@@ -55,7 +55,7 @@ export const SyncSettings: React.FC = () => {
     setMessage(null);
     const confirmed = window.confirm(
       'Force Push: mark ALL local changes as unsynced and push the entire local database to the server?\n\n' +
-        'This lets this device overwrite older server data.'
+        'Newer local copies replace older server copies. Newer server copies are not overwritten and may be pulled back.'
     );
     if (confirmed) {
       await forcePush();
@@ -150,9 +150,9 @@ export const SyncSettings: React.FC = () => {
           Force Push to Server
         </button>
         <div style={{ color: '#6b7280', fontSize: '0.8rem', marginTop: '0.5rem' }}>
-          Force Pull: newer server data overwrites older local changes; newer local changes are kept.
+          Force Pull: fetches all server rows without pushing first; tied and local-only local rows remain queued.
           <br />
-          Force Push: uploads every local row, overwriting older server data.
+          Force Push: queues every local row for upload; newer server rows are not overwritten and may be pulled.
         </div>
       </fieldset>
     </div>

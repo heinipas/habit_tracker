@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
-import { upsertHabitLog, softDeleteHabitLog } from '../../db/queries';
+import { softDeleteHabitLog } from '../../db/queries';
 import type { HabitLog, Habit } from '../../types';
+import { NumericEditPopup } from '../common/NumericEditPopup';
 
 export const RecentLogsTable: React.FC = () => {
-  const [editingLogId, setEditingLogId] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState<string>('');
+  const [editingLog, setEditingLog] = useState<HabitLog | null>(null);
 
   // Live query habits map
   const habits = useLiveQuery(
@@ -27,19 +27,6 @@ export const RecentLogsTable: React.FC = () => {
     }
   }
 
-  const handleStartEdit = (log: HabitLog) => {
-    setEditingLogId(log.id);
-    setEditValue(String(log.value));
-  };
-
-  const handleSaveEdit = async (log: HabitLog) => {
-    const num = parseFloat(editValue);
-    if (!isNaN(num)) {
-      await upsertHabitLog(log.habit_id, log.date, num);
-      setEditingLogId(null);
-    }
-  };
-
   const handleDelete = async (log: HabitLog) => {
     const habit = habitMap.get(log.habit_id);
     const habitName = habit ? `${habit.emoji ? `${habit.emoji} ` : ''}${habit.name}` : 'Unknown Habit';
@@ -52,58 +39,52 @@ export const RecentLogsTable: React.FC = () => {
     <div>
       <h2>Recent Logs History</h2>
 
-      {(!logs || logs.length === 0) ? (
+      {logs === undefined ? (
+        <p role="status">Loading recent logs...</p>
+      ) : logs.length === 0 ? (
         <p>No logged entries recorded yet.</p>
       ) : (
-        <table border={1} cellPadding={6} style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <table border={1} cellPadding={6} style={{ width: '100%', borderCollapse: 'collapse' }} aria-label="Recent logged entries">
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Habit</th>
-              <th>Value</th>
-              <th>Unit</th>
-              <th>Last Updated</th>
-              <th>Actions</th>
+              <th scope="col">Date</th>
+              <th scope="col">Habit</th>
+              <th scope="col">Value</th>
+              <th scope="col">Unit</th>
+              <th scope="col">Last Updated</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
             {logs.slice(0, 100).map((log) => {
               const habit = habitMap.get(log.habit_id);
-              const isEditing = editingLogId === log.id;
 
               return (
                 <tr key={log.id}>
-                  <td><strong>{log.date}</strong></td>
+                  <td><strong><time dateTime={log.date}>{log.date}</time></strong></td>
                   <td>{habit ? `${habit.emoji ? `${habit.emoji} ` : ''}${habit.name}` : <em>(Deleted Habit)</em>}</td>
                   <td>
-                    {isEditing ? (
-                      <input
-                        type="number"
-                        step="any"
-                        value={editValue}
-                        onChange={(e) => setEditValue(e.target.value)}
-                        style={{ width: '80px' }}
-                      />
-                    ) : (
-                      <strong>{log.value}</strong>
-                    )}
+                    <strong>{log.value}</strong>
                   </td>
                   <td>{habit?.unit || '—'}</td>
                   <td><small>{new Date(log.updated_at).toLocaleString()}</small></td>
                   <td>
-                    {isEditing ? (
-                      <>
-                        <button type="button" onClick={() => handleSaveEdit(log)}>Save</button>
-                        {' '}
-                        <button type="button" onClick={() => setEditingLogId(null)}>Cancel</button>
-                      </>
-                    ) : (
-                      <>
-                        <button type="button" onClick={() => handleStartEdit(log)}>Edit</button>
-                        {' '}
-                        <button type="button" onClick={() => handleDelete(log)}>Delete</button>
-                      </>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setEditingLog(log)}
+                      disabled={!habit}
+                      aria-label={habit ? `Edit ${habit.name} entry for ${log.date}` : 'Cannot edit deleted habit entry'}
+                    >
+                      Edit
+                    </button>
+                    {' '}
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(log)}
+                      aria-label={`Delete ${habit ? habit.name : 'unknown habit'} entry for ${log.date}`}
+                    >
+                      Delete
+                    </button>
                   </td>
                 </tr>
               );
@@ -111,6 +92,19 @@ export const RecentLogsTable: React.FC = () => {
           </tbody>
         </table>
       )}
+
+      {editingLog && (() => {
+        const habit = habitMap.get(editingLog.habit_id);
+        return habit ? (
+          <NumericEditPopup
+            key={`${editingLog.id}:${editingLog.updated_at}`}
+            habit={habit}
+            date={editingLog.date}
+            log={editingLog}
+            onClose={() => setEditingLog(null)}
+          />
+        ) : null;
+      })()}
     </div>
   );
 };

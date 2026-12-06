@@ -1,5 +1,8 @@
 import { db } from './db';
-import type { Habit, HabitLog, BackupPayload } from '../types';
+import type { Habit, HabitLog, BackupPayload, DerivedMetric } from '../types';
+import { analyzeFormula } from '../formula';
+import { parseDerivedMetricConfig, serializeDerivedMetricConfig } from '../types';
+import { nextBinaryCycleAction } from '../utils/habitDisplay';
 
 /**
  * Get all active (non-deleted) habits
@@ -72,6 +75,102 @@ export async function reorderHabits(orderedIds: string[]): Promise<void> {
  */
 export async function softDeleteHabit(id: string): Promise<void> {
   await db.habits.update(id, {
+    deleted: 1,
+    updated_at: Date.now(),
+    synced: 0
+  });
+}
+
+/**
+ * Get all active (non-deleted) derived metrics
+ */
+export async function getActiveDerivedMetrics(): Promise<DerivedMetric[]> {
+  return await db.derived_metrics.where('deleted').equals(0).toArray();
+}
+
+export type SaveDerivedMetricInput = Omit<
+  DerivedMetric,
+  'id' | 'updated_at' | 'deleted' | 'synced'
+> & { id?: string };
+
+/**
+ * Save or update a derived metric.
+ *
+ * The formula is validated against the current habits and metrics before it is
+ * stored, so invalid definitions cannot be persisted even if the form is
+ * bypassed. Soft-deleted/unknown references, self references, cycles, and type
+ * errors all block saving.
+ */
+export async function saveDerivedMetric(
+  input: SaveDerivedMetricInput
+): Promise<DerivedMetric> {
+  const name = input.name.trim();
+  if (!name) {
+    throw new Error('Derived metric name is required.');
+  }
+
+  const now = Date.now();
+  const id = input.id || crypto.randomUUID();
+  const formula = input.formula.trim();
+  const configJson = serializeDerivedMetricConfig(
+    parseDerivedMetricConfig(input.config_json)
+  );
+
+  const [habits, metrics] = await Promise.all([
+    db.habits.toArray(),
+    db.derived_metrics.toArray()
+  ]);
+
+  const prospective: DerivedMetric = {
+    id,
+    name,
+    emoji: input.emoji ? input.emoji.trim() || null : null,
+    unit: input.unit ? input.unit.trim() || null : null,
+    is_good: input.is_good,
+    formula,
+    config_json: configJson,
+    updated_at: now,
+    deleted: 0,
+    synced: 0
+  };
+
+  const validation = analyzeFormula(formula, {
+    habits: habits.map((habit) => ({
+      id: habit.id,
+      name: habit.name,
+      emoji: habit.emoji,
+      data_type: habit.data_type,
+      deleted: habit.deleted
+    })),
+    metrics: metrics
+      .filter((metric) => metric.id !== id)
+      .concat(prospective)
+      .map((metric) => ({
+        id: metric.id,
+        name: metric.name,
+        emoji: metric.emoji,
+        formula: metric.formula,
+        config_json: metric.config_json,
+        deleted: metric.deleted
+      })),
+    selfMetricId: id
+  });
+
+  if (!validation.isValid) {
+    throw new Error(
+      validation.errors[0]?.message || 'Invalid derived-metric formula.'
+    );
+  }
+
+  await db.derived_metrics.put(prospective);
+  return prospective;
+}
+
+/**
+ * Soft delete a derived metric
+ */
+export async function softDeleteDerivedMetric(id: string): Promise<void> {
+  await db.derived_metrics.update(id, {
     deleted: 1,
     updated_at: Date.now(),
     synced: 0
@@ -152,6 +251,35 @@ export async function softDeleteHabitLog(id: string): Promise<void> {
 }
 
 /**
+ * Remove the active log for a habit/date pair (shared numeric editor "Clear").
+ * A soft-deleted row is kept so the deletion can sync; a missing log is a
+ * no-op.
+ */
+export async function clearHabitLogForDate(habitId: string, date: string): Promise<void> {
+  const existing = await getLogForHabitAndDate(habitId, date);
+  if (existing) {
+    await softDeleteHabitLog(existing.id);
+  }
+}
+
+/**
+ * Advance a binary habit through missing → done (1) → not done (0) → missing.
+ */
+export async function cycleBinaryHabitLog(habitId: string, date: string): Promise<void> {
+  const existing = await getLogForHabitAndDate(habitId, date);
+  const action = nextBinaryCycleAction(existing?.value);
+
+  if (action.type === 'upsert') {
+    await upsertHabitLog(habitId, date, action.value);
+    return;
+  }
+
+  if (existing) {
+    await softDeleteHabitLog(existing.id);
+  }
+}
+
+/**
  * Query active recent logs across all habits
  */
 export async function getRecentLogs(limit = 100): Promise<HabitLog[]> {
@@ -226,7 +354,7 @@ export async function importDatabaseFromJson(
 
       for (const incoming of payload.habits || []) {
         const existing = await db.habits.get(incoming.id);
-        if (!existing || incoming.updated_at >= existing.updated_at) {
+        if (!existing || incoming.updated_at > existing.updated_at) {
           // `synced = 0` queues the restored row for the next push.
           await db.habits.put({ ...incoming, synced: 0 });
           habitsUpserted++;
@@ -235,7 +363,7 @@ export async function importDatabaseFromJson(
 
       for (const incoming of payload.habit_logs || []) {
         const existing = await db.habit_logs.get(incoming.id);
-        if (!existing || incoming.updated_at >= existing.updated_at) {
+        if (!existing || incoming.updated_at > existing.updated_at) {
           await db.habit_logs.put({ ...incoming, synced: 0 });
           logsUpserted++;
         }
@@ -243,14 +371,14 @@ export async function importDatabaseFromJson(
 
       for (const incoming of payload.derived_metrics || []) {
         const existing = await db.derived_metrics.get(incoming.id);
-        if (!existing || incoming.updated_at >= existing.updated_at) {
+        if (!existing || incoming.updated_at > existing.updated_at) {
           await db.derived_metrics.put({ ...incoming, synced: 0 });
         }
       }
 
       for (const incoming of payload.plot_views || []) {
         const existing = await db.plot_views.get(incoming.id);
-        if (!existing || incoming.updated_at >= existing.updated_at) {
+        if (!existing || incoming.updated_at > existing.updated_at) {
           await db.plot_views.put({ ...incoming, synced: 0 });
         }
       }

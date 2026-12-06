@@ -64,7 +64,7 @@ export const BackupExportImport: React.FC = () => {
 
       <fieldset style={{ marginBottom: '1.5rem' }}>
         <legend><strong>Export Local Data</strong></legend>
-        <p>Export all habits, logs, derived metrics, and chart views to a portable JSON backup file.</p>
+        <p>Export all habits, logs, derived metrics, and plot views to a portable JSON backup file.</p>
         <button type="button" onClick={handleExport}>Download JSON Backup</button>
       </fieldset>
 

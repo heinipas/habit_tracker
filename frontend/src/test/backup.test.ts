@@ -9,6 +9,7 @@ import {
   clearAllData
 } from '../db/queries';
 import type { BackupPayload } from '../types';
+import { parseDerivedMetricConfig, serializeDerivedMetricConfig } from '../types';
 
 describe('Data Portability: Export and Import', () => {
   beforeEach(async () => {
@@ -71,6 +72,39 @@ describe('Data Portability: Export and Import', () => {
     expect(restoredDerived[0].formula).toBe('hydration / 2.0 * 100');
   });
 
+  it.each(['replace', 'merge'] as const)(
+    'preserves derived-metric config_json through export and %s import',
+    async (mode) => {
+      const config = { default_value: 8, min_value: 0, max_value: 24, color: '#8b5cf6' };
+
+      await db.derived_metrics.add({
+        id: crypto.randomUUID(),
+        name: 'Sleep Score',
+        emoji: '😴',
+        unit: 'h',
+        is_good: true,
+        formula: '{habit:sleep}',
+        config_json: serializeDerivedMetricConfig(config),
+        updated_at: Date.now(),
+        deleted: 0,
+        synced: 0
+      });
+
+      const backup = await exportDatabaseToJson();
+      expect(backup.derived_metrics).toHaveLength(1);
+      expect(parseDerivedMetricConfig(backup.derived_metrics[0].config_json)).toEqual(config);
+
+      await clearAllData();
+      await importDatabaseFromJson(backup, mode);
+
+      const restored = await db.derived_metrics.toArray();
+      expect(restored).toHaveLength(1);
+      expect(restored[0].name).toBe('Sleep Score');
+      expect(parseDerivedMetricConfig(restored[0].config_json)).toEqual(config);
+      expect(restored[0].synced).toBe(0);
+    }
+  );
+
   it('merges records using Last-Write-Wins on updated_at', async () => {
     const habitId = crypto.randomUUID();
     const oldTimestamp = 1000;
@@ -118,5 +152,51 @@ describe('Data Portability: Export and Import', () => {
     const habit = await db.habits.get(habitId);
     expect(habit?.name).toBe('Updated Habit from Server');
     expect(habit?.updated_at).toBe(newTimestamp);
+  });
+
+  it('keeps the existing record when a merge import has an equal timestamp', async () => {
+    const habitId = crypto.randomUUID();
+    const timestamp = 1000;
+
+    await db.habits.add({
+      id: habitId,
+      name: 'Existing Habit',
+      data_type: 'binary',
+      unit: null,
+      is_good: true,
+      default_value: 0,
+      widget_type: 'toggle',
+      config_json: '{}',
+      updated_at: timestamp,
+      deleted: 0,
+      synced: 1
+    });
+
+    const incomingBackup: BackupPayload = {
+      version: 1,
+      exported_at: Date.now(),
+      habits: [{
+        id: habitId,
+        name: 'Tied Backup Habit',
+        data_type: 'binary',
+        unit: null,
+        is_good: true,
+        default_value: 0,
+        widget_type: 'toggle',
+        config_json: '{}',
+        updated_at: timestamp,
+        deleted: 0,
+        synced: 1
+      }],
+      habit_logs: [],
+      derived_metrics: [],
+      plot_views: []
+    };
+
+    await importDatabaseFromJson(incomingBackup, 'merge');
+
+    const habit = await db.habits.get(habitId);
+    expect(habit?.name).toBe('Existing Habit');
+    expect(habit?.synced).toBe(1);
   });
 });
