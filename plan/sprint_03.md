@@ -32,8 +32,16 @@ and do **not** read or write `plot_views` in this sprint.
 
 | Topic | Decision |
 |---|---|
-| Seven-day strip anchor | Seven days ending on the tracker's **selected date**; mark today when visible. |
+| Seven-day strip anchor | Seven days ending on the tracker's **selected date**. |
 | Week start | **Monday**; Saturday/Sunday are weekends. |
+| Tracker strip contents | The strip replaces the inline tracker widgets; numeric counter/preset controls move into the shared popup. |
+| Today marker | **Not shown** in the tracker strip. |
+| Unlogged cell styling | Dashed border whenever no log exists, even when a statistical default supplies the displayed value. |
+| Tracker container styling | No whole-habit presence shading and no weekend cell shading; weekends are marked only by bold Sa/Su initials. |
+| Tracker reordering | Move controls stay hidden until **Edit order** is activated. |
+| Popup actions | Icon-only Save (✓), Clear/Missing (∅), and Cancel (✕) buttons. |
+| Numeric cell color | Background alpha is transparent at/below `min` and scales toward the habit color at `max`; values are never clamped. |
+| Binary cell color | Habit color fills ticked cells only; tick/cross glyphs use black/white contrast. An undefined color leaves cells unfilled. |
 | Formula references | Store **stable ID tokens**; display names in the UI. |
 | Missing operands | Use the habit/metric **statistical default** when no log exists; otherwise missing. |
 | Formula typing | Arithmetic is numeric, comparisons/logical are binary. Binary↔numeric mixing is rejected (e.g. `(a > b) + c`), but numeric arithmetic inside a comparison (e.g. `(a + b) > c`) is valid. |
@@ -52,27 +60,45 @@ and do **not** read or write `plot_views` in this sprint.
 ### 4.1 Daily Tracker
 
 For each habit, render a compact seven-calendar-day strip ending on the selected date.
-The last cell is not necessarily today; when today falls inside the strip, mark it.
+No separate counter, preset, or toggle widget appears in the Daily Tracker; the strip is
+the logging surface.
 
-- Show weekday initials, and today marker.
+- Show weekday initials. Saturdays and Sundays are annotated by bold `Sa`/`Su` initials;
+  do not add weekend cell shading.
+- Do not show a today marker anywhere in the strip.
 - Binary cells cycle `missing → done (1) → not done (0) → missing`; returning to
   missing soft-deletes the log row.
 - Numeric cells open the shared numeric edit popup. Clicking a cell does not change the
   tracker's selected date.
-- With no log:
+- Do not shade the whole habit container based on whether the selected day has a value.
+- With no log, render a dashed border. This marks unlogged days whether or not a
+  statistical default supplies the displayed value:
   - `default_value = null` → crossed/muted "missing" cell.
-  - `default_value` set → show the default value as if it were a recorded value.
+  - `default_value` set → show the default value as if it were a recorded value, while
+    the dashed border still indicates that no log exists.
 - A recorded `0` is a real value and must never render as missing.
 - Numeric habits may set optional `min`/`max` in `config_json`. When both are valid and
   `max > min`, use them only for background color scaling; do not clamp or reject input.
+  The tint is transparent when the value is at or below `min`.
+- Binary "done" cells use the habit's configured color as their fill. Use a black or
+  white tick/cross glyph for contrast. If no habit color is configured, do not shade the
+  cell.
+- Keep all cell text black (or white where needed for contrast on a colored binary
+  fill).
+- Hide the move-up/move-down controls until the user activates **Edit order**.
 - Derived metrics do not appear in the tracker strip.
 
 Shared numeric edit popup:
 
 - Shows habit, date, current value, and unit.
 - Pre-fills with the recorded value; for an unlogged day, pre-fills with
-  `default_picker_value` when configured.
-- Actions: Save (upsert), Clear/Missing (soft-delete), Cancel.
+  `default_picker_value` when configured. Do not show a separate explanatory note about
+  the prefill.
+- Hosts the numeric quick-adjust controls for the habit's widget type:
+  - counter: the configured step `-step` / `+step` buttons;
+  - preset accumulator: preset quick-add buttons plus the custom-delta add control.
+  Adjustments modify the draft value and only Save persists them.
+- Actions are icon-only: Save (upsert), Clear/Missing (soft-delete), and Cancel.
 - Reused by History for numeric habit logs in this sprint; binary history editing may
   keep its current inline editor.
 
@@ -300,16 +326,22 @@ Tasks:
 
 1. Add pure local-date utilities: `addDays`, `startOfWeek`, weekday/weekend checks, and
    date formatting.
-2. Build the shared numeric edit popup with Save/Clear/Cancel.
+2. Build the shared numeric edit popup with icon-only Save/Clear/Cancel and the
+   counter/preset quick-adjust controls.
 3. Expose habit `min`/`max` in the form and persist them in `config_json`.
-4. Render the seven-day strip per habit, anchored to the selected date.
-5. Implement binary cycling, numeric popup opening, missing/default/zero display, today
-   and weekend markers, and color scaling.
-6. Add tests for cycling, popup upsert/clear, and date-boundary behavior.
+4. Replace the inline tracker widgets with the seven-day strip per habit, anchored to the
+   selected date; hide reordering behind an **Edit order** toggle.
+5. Implement binary cycling, numeric popup opening, dashed unlogged cells (with or
+   without defaults), missing/default/zero display, habit-color binary ticks, and numeric
+   color scaling that is transparent at/below `min`. Add no today marker, weekend
+   shading, or whole-habit presence shading.
+6. Add tests for cycling, popup upsert/clear, color scaling, and date-boundary behavior.
 
 Acceptance: logging from the strip updates IndexedDB and sync normally; strips are
 correct across month/year boundaries; a zero value (recorded or default) is distinct from
-a null-default missing day.
+a null-default missing day; unlogged cells are dashed even when a default is displayed;
+the tracker shows no inline widgets or presence shading; the popup carries the numeric
+quick-adjust controls and icon-only actions.
 
 ### Increment 4 — Analytics grid views
 
@@ -367,10 +399,11 @@ behavior; all tests pass.
   round-trips.
 - **Backend tests:** derived-metric config sync round-trip and backward-compatible
   payloads.
-- **Manual checklist:** strip logging and cycling, popup save/clear, derived-metric
+- **Manual checklist:** strip logging and cycling, popup save/clear and numeric quick
+  adjustments, dashed unlogged cells (with and without defaults), derived-metric
   authoring and validation, grid layouts, bar modes/resolutions, default-as-recorded
-  display, weekend/selected-day markers, and confirmation that Analytics does not modify
-  `plot_views`.
+  display, weekend initials and selected-day markers, icon-only popup actions, and
+  confirmation that Analytics does not modify `plot_views`.
 
 ## 10. Out of scope
 

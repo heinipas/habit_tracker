@@ -15,10 +15,16 @@ interface NumericEditPopupProps {
   onClose: () => void;
 }
 
+/** Round to 4 decimals to avoid float drift in quick-add controls. */
+const roundValue = (value: number): number => Math.round(value * 10000) / 10000;
+
 /**
  * Shared numeric log editor used by the Daily Tracker strip (and later by
  * History). Saving upserts the log, clearing soft-deletes it, and cancelling
  * leaves the database untouched.
+ *
+ * For counter and preset-accumulator habits this popup also hosts the numeric
+ * quick-adjust controls, which no longer appear inline in the tracker.
  */
 export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
   habit,
@@ -27,9 +33,17 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
   onClose
 }) => {
   const config = parseHabitConfig(habit.config_json);
+  const step = config.step && config.step > 0 ? config.step : 1;
+  const presets = config.presets ?? [];
+  const pickerDefault =
+    config.default_picker_value !== null && config.default_picker_value !== undefined
+      ? String(config.default_picker_value)
+      : '';
+
   const [value, setValue] = useState<string>(() =>
     getNumericEditorInitialValue(log, config)
   );
+  const [customDelta, setCustomDelta] = useState<string>(pickerDefault);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -37,8 +51,9 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
   // Reset when the popup is reused for another habit/date.
   useEffect(() => {
     setValue(getNumericEditorInitialValue(log, config));
+    setCustomDelta(pickerDefault);
     setError(null);
-  }, [habit.id, date, log?.value]);
+  }, [habit.id, date, log?.value, config.default_picker_value]);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -54,6 +69,22 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
   }, [onClose]);
 
   const currentValueLabel = log ? formatCellNumber(log.value) : 'No log recorded';
+
+  const adjustDraft = (delta: number) => {
+    const parsed = Number(value);
+    const base = value.trim() !== '' && Number.isFinite(parsed) ? parsed : 0;
+    setValue(String(roundValue(base + delta)));
+    setError(null);
+  };
+
+  const applyCustomDelta = () => {
+    const delta = Number(customDelta);
+    if (customDelta.trim() === '' || !Number.isFinite(delta)) {
+      setError('Enter a valid delta.');
+      return;
+    }
+    adjustDraft(delta);
+  };
 
   const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -86,6 +117,17 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
     }
   };
 
+  const iconButtonStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '2.4rem',
+    height: '2.4rem',
+    padding: 0,
+    fontSize: '1.15rem',
+    cursor: 'pointer'
+  };
+
   return (
     <div
       onClick={(event) => {
@@ -108,7 +150,7 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
         aria-labelledby="numeric-edit-title"
         style={{
           width: '100%',
-          maxWidth: '360px',
+          maxWidth: '380px',
           backgroundColor: '#ffffff',
           borderRadius: '10px',
           border: '1px solid #d1d5db',
@@ -150,21 +192,85 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
             />
             {habit.unit && <span>{habit.unit}</span>}
           </div>
-          {!log && config.default_picker_value !== null && config.default_picker_value !== undefined && (
-            <small style={{ color: '#6b7280', display: 'block', marginTop: '0.35rem' }}>
-              Pre-filled with the habit's picker default. Saving creates a real log entry.
-            </small>
+
+          {habit.widget_type === 'counter' && (
+            <div style={{ marginTop: '0.75rem' }}>
+              <strong style={{ display: 'block', marginBottom: '0.35rem' }}>Quick adjust</strong>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button type="button" onClick={() => adjustDraft(-step)} disabled={busy}>
+                  -{step}
+                </button>
+                <button type="button" onClick={() => adjustDraft(step)} disabled={busy}>
+                  +{step}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {habit.widget_type === 'preset_accumulator' && (
+            <div style={{ marginTop: '0.75rem' }}>
+              <strong style={{ display: 'block', marginBottom: '0.35rem' }}>Quick add</strong>
+              {presets.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.5rem' }}>
+                  {presets.map((preset, index) => (
+                    <button
+                      key={`${preset.label}-${index}`}
+                      type="button"
+                      onClick={() => adjustDraft(preset.delta)}
+                      disabled={busy}
+                    >
+                      +{preset.delta}
+                      {preset.emoji ? ` ${preset.emoji}` : ''} {preset.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <input
+                  type="number"
+                  step="any"
+                  placeholder="Custom delta"
+                  value={customDelta}
+                  onChange={(event) => setCustomDelta(event.target.value)}
+                  disabled={busy}
+                  style={{ width: '130px' }}
+                />
+                <button type="button" onClick={applyCustomDelta} disabled={busy}>
+                  Add
+                </button>
+              </div>
+            </div>
           )}
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1rem' }}>
-            <button type="button" onClick={onClose} disabled={busy}>
-              Cancel
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={busy}
+              aria-label="Cancel"
+              title="Cancel"
+              style={iconButtonStyle}
+            >
+              &#x2715;
             </button>
-            <button type="button" onClick={handleClear} disabled={busy}>
-              Clear / Missing
+            <button
+              type="button"
+              onClick={handleClear}
+              disabled={busy}
+              aria-label="Clear / mark missing"
+              title="Clear / mark missing"
+              style={iconButtonStyle}
+            >
+              &#x2205;
             </button>
-            <button type="submit" disabled={busy}>
-              Save
+            <button
+              type="submit"
+              disabled={busy}
+              aria-label="Save"
+              title="Save"
+              style={iconButtonStyle}
+            >
+              &#x2713;
             </button>
           </div>
         </form>

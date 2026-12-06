@@ -12,6 +12,7 @@ import {
 import {
   binaryDisplayState,
   formatCellNumber,
+  getContrastingTextColor,
   getNumericCellBackground,
   getNumericColorScale,
   getNumericEditorInitialValue,
@@ -86,10 +87,17 @@ describe('tracker cell display rules', () => {
     const scale = getNumericColorScale(habit);
     expect(scale).toEqual({ min: 0, max: 10, color: '#ff0000' });
     expect(getNumericCellBackground(null, scale)).toBeUndefined();
-    expect(getNumericCellBackground(0, scale)).toBe('rgba(255, 0, 0, 0.100)');
+    // At or below the minimum the cell stays transparent.
+    expect(getNumericCellBackground(0, scale)).toBeUndefined();
+    expect(getNumericCellBackground(-5, scale)).toBeUndefined();
+    expect(getNumericCellBackground(5, scale)).toBe('rgba(255, 0, 0, 0.325)');
     expect(getNumericCellBackground(10, scale)).toBe('rgba(255, 0, 0, 0.650)');
     // Values outside the range are tinted at the nearest end, not clamped.
     expect(getNumericCellBackground(20, scale)).toBe('rgba(255, 0, 0, 0.650)');
+
+    expect(getContrastingTextColor('#ffffff')).toBe('#000000');
+    expect(getContrastingTextColor('#000000')).toBe('#ffffff');
+    expect(getContrastingTextColor('not-a-color')).toBe('#000000');
 
     expect(
       getNumericColorScale({ ...habit, config_json: JSON.stringify({ min: 10, max: 10 }) })

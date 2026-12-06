@@ -4,13 +4,10 @@ import { db } from '../../db/db';
 import { DatePicker } from '../common/DatePicker';
 import { NumericEditPopup } from '../common/NumericEditPopup';
 import { SevenDayStrip } from './SevenDayStrip';
-import { ToggleWidget } from './widgets/ToggleWidget';
-import { CounterWidget } from './widgets/CounterWidget';
-import { PresetAccumulatorWidget } from './widgets/PresetAccumulatorWidget';
-import { softDeleteHabitLog, reorderHabits } from '../../db/queries';
+import { reorderHabits } from '../../db/queries';
 import { getTrailingDateKeys, todayDateKey } from '../../utils/date';
 import { getHabitColor } from '../../utils/habitDisplay';
-import type { Habit, HabitLog } from '../../types';
+import type { HabitLog } from '../../types';
 
 const EMPTY_LOG_MAP: ReadonlyMap<string, HabitLog> = new Map();
 
@@ -22,7 +19,7 @@ interface NumericEditTarget {
 export const DailyTracker: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<string>(() => todayDateKey());
   const [numericEdit, setNumericEdit] = useState<NumericEditTarget | null>(null);
-  const today = todayDateKey();
+  const [isReordering, setIsReordering] = useState(false);
 
   // Reactive query for active habits (deleted === 0)
   const habits = useLiveQuery(
@@ -55,10 +52,6 @@ export const DailyTracker: React.FC = () => {
     byDate.set(log.date, log);
   }
 
-  const handleReset = async (logId: string) => {
-    await softDeleteHabitLog(logId);
-  };
-
   // Habits in the user-defined order; habits without a position keep DB order
   const orderedHabits = (habits ?? [])
     .slice()
@@ -87,19 +80,6 @@ export const DailyTracker: React.FC = () => {
     opacity: disabled ? 0.4 : 1
   });
 
-  const renderWidget = (habit: Habit, log?: HabitLog) => {
-    switch (habit.widget_type) {
-      case 'toggle':
-        return <ToggleWidget habit={habit} log={log} date={selectedDate} />;
-      case 'counter':
-        return <CounterWidget habit={habit} log={log} date={selectedDate} />;
-      case 'preset_accumulator':
-        return <PresetAccumulatorWidget habit={habit} log={log} date={selectedDate} />;
-      default:
-        return <div>Unknown widget: {habit.widget_type}</div>;
-    }
-  };
-
   const numericEditHabit = numericEdit
     ? orderedHabits.find((habit) => habit.id === numericEdit.habitId)
     : undefined;
@@ -116,106 +96,81 @@ export const DailyTracker: React.FC = () => {
       {(!habits || habits.length === 0) ? (
         <p>No active habits yet. Go to <strong>Manage Habits</strong> to add your first habit!</p>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {orderedHabits.map((habit, index) => {
-            const logsByDate = logsByHabitAndDate.get(habit.id) ?? EMPTY_LOG_MAP;
-            const log = logsByDate.get(selectedDate);
-            const hasEntry = !!log;
-            // A configured statistical default displays like a recorded value,
-            // so only truly missing days get the shaded "(n/a)" treatment.
-            const isShaded = !hasEntry && habit.default_value == null;
+        <>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.75rem' }}>
+            <button
+              type="button"
+              onClick={() => setIsReordering((current) => !current)}
+              aria-pressed={isReordering}
+              style={{
+                padding: '0.25rem 0.6rem',
+                fontWeight: isReordering ? 700 : 400
+              }}
+            >
+              {isReordering ? 'Done reordering' : 'Edit order'}
+            </button>
+          </div>
 
-            return (
-              <fieldset
-                key={habit.id}
-                style={{
-                  backgroundColor: isShaded ? '#f4f4f5' : '#ffffff',
-                  borderColor: getHabitColor(habit) ?? (isShaded ? '#d1d5db' : '#e5e7eb'),
-                  borderWidth: '1px',
-                  borderStyle: 'solid',
-                  borderRadius: '6px',
-                  padding: '0.75rem 1rem',
-                  transition: 'background-color 0.2s ease, border-color 0.2s ease'
-                }}
-              >
-                <legend style={{ padding: '0 0.5rem' }}>
-                  <strong>{habit.emoji ? `${habit.emoji} ` : ''}{habit.name}</strong>
-                  {habit.unit && <small> ({habit.unit})</small>}
-                  {!habit.is_good && <small style={{ color: '#888' }}></small>}
-                  {isShaded && (
-                    <small style={{ color: '#6b7280', marginLeft: '0.5rem', fontStyle: 'italic' }}>
-                      (n/a)
-                    </small>
-                  )}
-                </legend>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {orderedHabits.map((habit, index) => {
+              const logsByDate = logsByHabitAndDate.get(habit.id) ?? EMPTY_LOG_MAP;
 
-                <SevenDayStrip
-                  habit={habit}
-                  anchorDate={selectedDate}
-                  logsByDate={logsByDate}
-                  today={today}
-                  onOpenNumericEditor={(date) =>
-                    setNumericEdit({ habitId: habit.id, date })
-                  }
-                />
-
-                <div
+              return (
+                <fieldset
+                  key={habit.id}
                   style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '1rem',
-                    marginTop: '0.6rem'
+                    borderColor: getHabitColor(habit) ?? '#e5e7eb',
+                    borderWidth: '1px',
+                    borderStyle: 'solid',
+                    borderRadius: '6px',
+                    padding: '0.75rem 1rem'
                   }}
                 >
-                  <div style={{ flex: 1 }}>{renderWidget(habit, log)}</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    {hasEntry && (
-                      <button
-                        type="button"
-                        onClick={() => handleReset(log.id)}
-                        title="Remove database entry and revert to shaded"
-                        aria-label="Reset entry"
-                        style={{
-                          padding: '0.25rem 0.5rem',
-                          fontSize: '1rem',
-                          lineHeight: 1,
-                          cursor: 'pointer',
-                          backgroundColor: '#f3f4f6',
-                          border: '1px solid #d1d5db',
-                          borderRadius: '4px',
-                          color: '#374151'
-                        }}
-                      >
-                        ↺
-                      </button>
-                    )}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                      <button
-                        type="button"
-                        onClick={() => handleMove(index, -1)}
-                        disabled={index === 0}
-                        title="Move habit up"
-                        style={reorderButtonStyle(index === 0)}
-                      >
-                        ▲
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleMove(index, 1)}
-                        disabled={index === orderedHabits.length - 1}
-                        title="Move habit down"
-                        style={reorderButtonStyle(index === orderedHabits.length - 1)}
-                      >
-                        ▼
-                      </button>
+                  <legend style={{ padding: '0 0.5rem' }}>
+                    <strong>{habit.emoji ? `${habit.emoji} ` : ''}{habit.name}</strong>
+                    {habit.unit && <small> ({habit.unit})</small>}
+                  </legend>
+
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <SevenDayStrip
+                        habit={habit}
+                        anchorDate={selectedDate}
+                        logsByDate={logsByDate}
+                        onOpenNumericEditor={(date) =>
+                          setNumericEdit({ habitId: habit.id, date })
+                        }
+                      />
                     </div>
+
+                    {isReordering && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleMove(index, -1)}
+                          disabled={index === 0}
+                          title="Move habit up"
+                          style={reorderButtonStyle(index === 0)}
+                        >
+                          ▲
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleMove(index, 1)}
+                          disabled={index === orderedHabits.length - 1}
+                          title="Move habit down"
+                          style={reorderButtonStyle(index === orderedHabits.length - 1)}
+                        >
+                          ▼
+                        </button>
+                      </div>
+                    )}
                   </div>
-                </div>
-              </fieldset>
-            );
-          })}
-        </div>
+                </fieldset>
+              );
+            })}
+          </div>
+        </>
       )}
 
       {numericEdit && numericEditHabit && (

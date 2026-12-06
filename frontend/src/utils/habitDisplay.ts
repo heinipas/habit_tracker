@@ -139,19 +139,38 @@ function parseHexColor(color: string): [number, number, number] | null {
 
 /**
  * Background tint for a numeric cell, scaled between the habit's min and max.
- * Values outside the range are tinted at the nearest end only; the value
- * itself is never clamped.
+ * Values at or below `min` are fully transparent. Values outside the range are
+ * tinted at the nearest end only; the value itself is never clamped.
  */
 export function getNumericCellBackground(
   value: number | null,
   scale: NumericColorScale | null
 ): string | undefined {
-  if (value === null || scale === null) return undefined;
+  if (value === null || scale === null || value <= scale.min) return undefined;
 
-  const ratio = Math.min(1, Math.max(0, (value - scale.min) / (scale.max - scale.min)));
+  const ratio = Math.min(1, (value - scale.min) / (scale.max - scale.min));
   const rgb = parseHexColor(scale.color) ?? [59, 130, 246];
-  const alpha = 0.1 + ratio * 0.55;
+  const alpha = ratio * 0.65;
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha.toFixed(3)})`;
+}
+
+/**
+ * Pick black or white text for readability on top of a hex background color.
+ * Invalid colors fall back to black.
+ */
+export function getContrastingTextColor(backgroundColor: string): '#000000' | '#ffffff' {
+  const rgb = parseHexColor(backgroundColor);
+  if (!rgb) return '#000000';
+
+  const [red, green, blue] = rgb.map((channel) => {
+    const normalized = channel / 255;
+    return normalized <= 0.03928
+      ? normalized / 12.92
+      : ((normalized + 0.055) / 1.055) ** 2.4;
+  });
+
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  return luminance > 0.4 ? '#000000' : '#ffffff';
 }
 
 /** Compact number formatting for tracker cells. */
