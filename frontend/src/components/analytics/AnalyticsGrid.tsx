@@ -21,7 +21,7 @@ const WEEKDAY_BORDER = '#d1d5db';
 const WEEKEND_BORDER = '#6b7280';
 
 /** Fixed cell width for the year grid so column widths never depend on values. */
-export const YEAR_CELL_WIDTH = '2.6rem';
+export const YEAR_CELL_WIDTH = '2.0rem';
 
 const headerStyle: React.CSSProperties = {
   padding: '0 0 0.25rem 0',
