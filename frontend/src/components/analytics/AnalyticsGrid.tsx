@@ -21,7 +21,7 @@ const WEEKDAY_BORDER = '#d1d5db';
 const WEEKEND_BORDER = '#6b7280';
 
 /** Fixed cell width for the year grid so column widths never depend on values. */
-const CELL_WIDTH = '2.6rem';
+export const YEAR_CELL_WIDTH = '2.0rem';
 
 const headerStyle: React.CSSProperties = {
   padding: '0 0 0.25rem 0',
@@ -160,7 +160,7 @@ export const AnalyticsGrid: React.FC<AnalyticsGridProps> = ({
   // Year columns are pinned to a fixed width; week/month cells fill their
   // column so neighbouring boxes touch.
   const cellBox: React.CSSProperties = isYear
-    ? { boxSizing: 'border-box', width: CELL_WIDTH, minWidth: CELL_WIDTH }
+    ? { boxSizing: 'border-box', width: YEAR_CELL_WIDTH, minWidth: YEAR_CELL_WIDTH }
     : { boxSizing: 'border-box', width: '100%' };
 
   return (
@@ -175,7 +175,7 @@ export const AnalyticsGrid: React.FC<AnalyticsGridProps> = ({
       >
         <thead>
           <tr>
-            {isYear && <th aria-hidden="true" style={{ ...headerStyle, width: '2.6rem' }} />}
+            {isYear && <th aria-hidden="true" style={{ ...headerStyle, width: YEAR_CELL_WIDTH }} />}
             {model.columnHeaders.map((header) => (
               <th
                 key={header}

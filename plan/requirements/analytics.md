@@ -1,17 +1,21 @@
 # Analytics Requirements
 
-Analytics explores one active habit or derived metric at a time. All controls are
-temporary React state; Analytics does not read or write `plot_views`. There is no
+Analytics explores one active habit or derived metric at a time. Its selected metric,
+date, period, view, and bar settings are remembered in browser `localStorage`, not the
+application database; Analytics does not read or write `plot_views`. There is no
 arbitrary start/end date range, multi-metric chart, or saved-view workflow.
 
 ## Selection and default control state
 
 - The selector lists active habits alphabetically, followed by active derived metrics
-  alphabetically. The first available option is selected initially.
-- The selected date starts at today. Changing the date recalculates the period/window;
-  clicking a valid grid cell changes the selected date.
-- Initial period is **Month**, initial view is **Grid**. Initial bar settings are
-  **Week** resolution, **Fixed** window, and **Average** aggregation.
+  alphabetically. Without a remembered selection, the first available option is
+  selected initially.
+- Without a remembered configuration, the selected date starts at today. Changing the
+  date recalculates the period/window; clicking a valid grid cell changes the selected
+  date.
+- Without a remembered configuration, initial period is **Month**, initial view is
+  **Grid**, and initial bar settings are **Week** resolution, **Fixed** window, and
+  **Average** aggregation.
 - Changing period selects that period's default bar resolution: Week → Day,
   Month → Week, Year → Month.
 - A derived metric's result type is inferred from its formula. Binary metrics use the
@@ -47,8 +51,8 @@ Valid in-period dates are selectable by click or keyboard. The selected date has
 outline; there is no separate today marker. Saturday/Sunday cells have darker borders.
 Missing values have dashed borders; numeric zero is shown as `0`, binary zero as a
 cross, binary one as a tick. No-log days with a non-null statistical default display
-exactly like recorded values. Numeric labels use compact precision (up to three
-significant digits, with integers kept exact).
+exactly like recorded values. Numeric grid labels use the stricter of at most three
+significant digits and two decimal places, with integers kept exact.
 
 ## Bar windows and buckets
 
@@ -83,7 +87,8 @@ The selected day or the bucket containing it is highlighted. Day-resolution week
 bars use a darker tint. Coarse buckets do not receive a weekend tint because they
 contain multiple weekdays. Bars use the selected habit/metric color, or the default
 blue when no color is configured. Tooltips show the bucket label, date range, value,
-unit, and aggregation when applicable.
+unit, and aggregation when applicable. Numeric tooltip values use up to four
+significant digits.
 
 ## Aggregation and missing values
 

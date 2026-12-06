@@ -1,12 +1,13 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { AnalyticsGrid } from '../components/analytics/AnalyticsGrid';
+import { AnalyticsGrid, YEAR_CELL_WIDTH } from '../components/analytics/AnalyticsGrid';
 import {
   analyticsSelectionKey,
   createAnalyticsDataset,
   describeAnalyticsValue,
   formatAnalyticsNumber,
+  formatAnalyticsTooltipNumber,
   getMetricColor,
   getMetricNumericScale,
   parseAnalyticsSelectionKey,
@@ -187,12 +188,13 @@ describe('describeAnalyticsValue', () => {
 });
 
 describe('formatAnalyticsNumber', () => {
-  it('rounds floating point values to at most three significant digits', () => {
+  it('applies the stricter of three significant digits and two decimal places', () => {
     expect(formatAnalyticsNumber(6.666666666666667)).toBe('6.67');
     expect(formatAnalyticsNumber(0.30000000000000004)).toBe('0.3');
     expect(formatAnalyticsNumber(12.3456)).toBe('12.3');
+    expect(formatAnalyticsNumber(0.44523)).toBe('0.45');
     expect(formatAnalyticsNumber(100.5)).toBe('101');
-    expect(formatAnalyticsNumber(0.000123456)).toBe('0.000123');
+    expect(formatAnalyticsNumber(0.000123456)).toBe('0');
   });
 
   it('keeps integers exact', () => {
@@ -212,6 +214,17 @@ describe('formatAnalyticsNumber', () => {
       state: 'value',
       label: '1234'
     });
+  });
+});
+
+describe('formatAnalyticsTooltipNumber', () => {
+  it('rounds numeric values to up to four significant digits', () => {
+    expect(formatAnalyticsTooltipNumber(0.44523)).toBe('0.4452');
+    expect(formatAnalyticsTooltipNumber(1.005)).toBe('1.005');
+    expect(formatAnalyticsTooltipNumber(12.345)).toBe('12.35');
+    expect(formatAnalyticsTooltipNumber(1234.567)).toBe('1235');
+    expect(formatAnalyticsTooltipNumber(1234)).toBe('1234');
+    expect(formatAnalyticsTooltipNumber(12345)).toBe('12350');
   });
 });
 
@@ -346,16 +359,16 @@ describe('AnalyticsGrid cell rendering', () => {
     expect(validCells.some((cell) => cell.content === '0')).toBe(true);
   });
 
-  it('uses fixed 2.6rem year cells and column-filling week/month cells regardless of the value', () => {
-    // Year grid: every cell wrapper is a fixed 2.6rem so columns never
+  it('uses fixed-width year cells and column-filling week/month cells regardless of the value', () => {
+    // Year grid: every cell wrapper uses the exported width so columns never
     // depend on the numbers shown.
     const yearCells = renderCells(buildCalendarGrid('year', '2024-06-15'), (date) =>
       date === '2024-01-01' ? 1.25 : 0
     );
     expect(yearCells.length).toBeGreaterThan(0);
     for (const cell of yearCells) {
-      expect(cell.style['width']).toBe('2.6rem');
-      expect(cell.style['min-width']).toBe('2.6rem');
+      expect(cell.style['width']).toBe(YEAR_CELL_WIDTH);
+      expect(cell.style['min-width']).toBe(YEAR_CELL_WIDTH);
     }
 
     // A year cell containing only "0" is exactly as wide as one containing "1.25".

@@ -113,9 +113,19 @@ export interface AnalyticsValueDisplay {
 }
 
 const MISSING_LABEL = '\u2013';
+const ANALYTICS_GRID_FORMATS = [
+  new Intl.NumberFormat('en-US', { maximumFractionDigits: 0, useGrouping: false }),
+  new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, useGrouping: false }),
+  new Intl.NumberFormat('en-US', { maximumFractionDigits: 2, useGrouping: false })
+] as const;
+const ANALYTICS_TOOLTIP_FORMAT = new Intl.NumberFormat('en-US', {
+  maximumSignificantDigits: 4,
+  useGrouping: false
+});
 
 /**
- * Format a value for grid display with at most three significant digits.
+ * Format a value for grid display with at most three significant digits and
+ * two decimal places.
  *
  * Integers (including recorded counts such as `1234`) are shown exactly;
  * floating point values are rounded so float noise never reaches the grid.
@@ -123,13 +133,15 @@ const MISSING_LABEL = '\u2013';
 export function formatAnalyticsNumber(value: number): string {
   if (Number.isInteger(value)) return String(value);
 
-  const rounded = Number(value.toPrecision(3));
-  const text = String(rounded);
-  if (!text.includes('e')) return text;
+  const significantFractionDigits = Math.max(0, 2 - Math.floor(Math.log10(Math.abs(value))));
+  const fractionDigits = Math.min(2, significantFractionDigits);
+  const formatted = ANALYTICS_GRID_FORMATS[fractionDigits].format(value);
+  return Number(formatted) === 0 ? '0' : formatted;
+}
 
-  // Avoid exponential notation for very small non-integers.
-  const exponent = Number(text.slice(text.indexOf('e') + 1));
-  return exponent < 0 ? rounded.toFixed(Math.min(20, Math.abs(exponent) + 2)) : text;
+/** Format tooltip values with up to four significant digits. */
+export function formatAnalyticsTooltipNumber(value: number): string {
+  return ANALYTICS_TOOLTIP_FORMAT.format(value);
 }
 
 /**
