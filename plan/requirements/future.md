@@ -34,8 +34,8 @@ Do not treat examples from superseded sprint plans as decided behavior.
 ## Saved plot views and dashboard — preliminary
 
 `plot_views` rows are part of the local schema, backup, and sync, but the application
-does not create, edit, or render plot views. Analytics remains a temporary, single-metric
-explorer.
+does not create, edit, or render plot views. Analytics remains a single-metric explorer;
+its current configuration is only remembered locally in the browser.
 
 Before adding saved views, decide:
 

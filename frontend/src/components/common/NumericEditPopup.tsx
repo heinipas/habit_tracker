@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Habit, HabitLog } from '../../types';
 import { clearHabitLogForDate, upsertHabitLog } from '../../db/queries';
 import { formatDateLabel } from '../../utils/date';
@@ -63,8 +63,6 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
   const [customDelta, setCustomDelta] = useState<string>(pickerDefault);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const selectRef = useRef<HTMLSelectElement>(null);
 
   // Reset when the popup is reused for another habit/date.
   useEffect(() => {
@@ -72,11 +70,6 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
     setCustomDelta(pickerDefault);
     setError(null);
   }, [habit.id, date, log?.value, config.default_picker_value]);
-
-  useEffect(() => {
-    (inputRef.current ?? selectRef.current)?.focus();
-    inputRef.current?.select();
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -206,7 +199,6 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
             {isBinary ? (
               <select
                 id="numeric-edit-value"
-                ref={selectRef}
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
                 disabled={busy}
@@ -220,7 +212,6 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
               <>
                 <input
                   id="numeric-edit-value"
-                  ref={inputRef}
                   type="number"
                   step="any"
                   value={value}

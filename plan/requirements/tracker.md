@@ -68,6 +68,9 @@ history. The editor used from History offers explicit Done/Not done status selec
 Clicking a numeric strip cell opens the shared modal editor for that habit and date.
 The same editor is used by History.
 
+- Opening the editor does not automatically focus an input. Numeric fields wait for an
+  explicit tap so quick-adjust and preset buttons can be used without opening the
+  mobile keyboard.
 - The value can be entered directly for correction. Decimal values are accepted.
 - A `counter` habit exposes `-step` and `+step` controls. They modify the editor draft;
   **Save** persists it.

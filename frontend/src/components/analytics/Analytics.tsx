@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { analyzeFormula, type FormulaValueType } from '../../formula';
@@ -15,11 +15,14 @@ import {
   type AnalyticsBarMode,
   type AnalyticsBarResolution
 } from '../../utils/analyticsBars';
+import {
+  loadAnalyticsConfig,
+  saveAnalyticsConfig,
+  type AnalyticsView
+} from '../../utils/analyticsSettings';
 import { DatePicker } from '../common/DatePicker';
 import { AnalyticsGrid } from './AnalyticsGrid';
 import { AnalyticsBarChart } from './AnalyticsBarChart';
-
-type AnalyticsView = 'grid' | 'bars';
 
 interface MetricOption {
   key: string;
@@ -90,21 +93,30 @@ const toggleButtonStyle = (active: boolean, accent?: string | null): React.CSSPr
 /**
  * Single-metric Analytics page.
  *
- * Selection, date, period, view, and bar options are React state only; this
- * component never imports or writes `plot_views`.
+ * Selection, date, period, view, and bar options are remembered in browser
+ * storage; this component never imports or writes `plot_views`.
  */
 export const Analytics: React.FC = () => {
-  const [selectionKey, setSelectionKey] = useState('');
-  const [anchorDate, setAnchorDate] = useState(() => todayDateKey());
-  const [period, setPeriod] = useState<AnalyticsPeriod>('month');
-  const [view, setView] = useState<AnalyticsView>('grid');
-  const [resolution, setResolution] = useState<AnalyticsBarResolution>('week');
-  const [barMode, setBarMode] = useState<AnalyticsBarMode>('fixed');
-  const [aggregation, setAggregation] = useState<AnalyticsBarAggregation>('average');
+  const [initialConfig] = useState(loadAnalyticsConfig);
+  const [selectionKey, setSelectionKey] = useState(initialConfig.selectionKey ?? '');
+  const [anchorDate, setAnchorDate] = useState(initialConfig.anchorDate ?? todayDateKey);
+  const [period, setPeriod] = useState<AnalyticsPeriod>(initialConfig.period ?? 'month');
+  const [view, setView] = useState<AnalyticsView>(initialConfig.view ?? 'grid');
+  const [resolution, setResolution] = useState<AnalyticsBarResolution>(
+    initialConfig.resolution ?? 'week'
+  );
+  const [barMode, setBarMode] = useState<AnalyticsBarMode>(initialConfig.barMode ?? 'fixed');
+  const [aggregation, setAggregation] = useState<AnalyticsBarAggregation>(
+    initialConfig.aggregation ?? 'average'
+  );
 
-  const habits = useLiveQuery(() => db.habits.where('deleted').equals(0).toArray(), []) ?? [];
-  const metrics =
-    useLiveQuery(() => db.derived_metrics.where('deleted').equals(0).toArray(), []) ?? [];
+  const habitsResult = useLiveQuery(() => db.habits.where('deleted').equals(0).toArray(), []);
+  const metricsResult = useLiveQuery(
+    () => db.derived_metrics.where('deleted').equals(0).toArray(),
+    []
+  );
+  const habits = habitsResult ?? [];
+  const metrics = metricsResult ?? [];
 
   const options = useMemo<MetricOption[]>(() => {
     const habitOptions = habits
@@ -129,6 +141,32 @@ export const Analytics: React.FC = () => {
   const effectiveSelectionKey = options.some((option) => option.key === selectionKey)
     ? selectionKey
     : (options[0]?.key ?? '');
+
+  useEffect(() => {
+    if (habitsResult === undefined || metricsResult === undefined) return;
+
+    saveAnalyticsConfig({
+      selectionKey: options.length > 0 ? effectiveSelectionKey : selectionKey,
+      anchorDate,
+      period,
+      view,
+      resolution,
+      barMode,
+      aggregation
+    });
+  }, [
+    habitsResult,
+    metricsResult,
+    options,
+    effectiveSelectionKey,
+    selectionKey,
+    anchorDate,
+    period,
+    view,
+    resolution,
+    barMode,
+    aggregation
+  ]);
 
   const selection = useMemo(
     () => parseAnalyticsSelectionKey(effectiveSelectionKey),
@@ -228,8 +266,8 @@ export const Analytics: React.FC = () => {
     <div>
       <h2 style={{ marginTop: 0 }}>Analytics</h2>
       <p style={{ color: '#4b5563', marginTop: 0 }}>
-        Inspect one habit or derived metric at a time. Selections are temporary and are
-        not saved as plot views.
+        Inspect one habit or derived metric at a time. Your Analytics settings are
+        remembered in this browser, but are not saved as plot views.
       </p>
 
       {options.length === 0 ? (

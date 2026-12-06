@@ -13,6 +13,7 @@ import {
   darkenAnalyticsBarColor,
   type AnalyticsBarBucket
 } from '../../utils/analyticsBars';
+import { formatAnalyticsTooltipNumber } from '../../utils/analytics';
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 
@@ -77,7 +78,7 @@ export const AnalyticsBarChart: React.FC<AnalyticsBarChartProps> = ({
               label: (context) => {
                 const bucket = buckets[context.dataIndex];
                 const value = bucket.value;
-                const formatted = value === null ? 'Missing' : String(value);
+                const formatted = value === null ? 'Missing' : formatAnalyticsTooltipNumber(value);
                 const range = bucket.startDate === bucket.endDate
                   ? bucket.startDate
                   : `${bucket.startDate} to ${bucket.endDate}`;
