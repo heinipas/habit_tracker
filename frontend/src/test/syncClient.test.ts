@@ -188,7 +188,7 @@ describe('Sync client', () => {
   it('force pull keeps local rows newer than the server queued for push', async () => {
     const habit = await seedHabit({ name: 'Newer Local' });
     saveSyncSettings(SERVER, API_KEY);
-    await db.habits.update(habit.id, { updated_at: 7000 });
+    await db.habits.update(habit.id, { updated_at: 7000, synced: 1 });
 
     vi.stubGlobal(
       'fetch',

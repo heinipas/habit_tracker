@@ -1,94 +1,55 @@
-# habit_tracker
+# Habit Tracker
 
-A local-first habit tracking PWA with optional self-hosted synchronization.
+A local-first habit tracking progressive web app (PWA) with optional self-hosted sync
+is available at [heinipas.github.io/habit_tracker](https://heinipas.github.io/habit_tracker/).
 
-## Features
+> Install the PWA to use the app offline with your local database. Data stays on your
+> device unless you configure sync. It is recommended to regularly export a JSON backup from Settings &
+> Backup. See [how to install a PWA](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Installing).
 
-- Track binary, numeric, counter, and preset accumulator habits.
-- Edit one day at a time from the Daily Tracker's Monday-first seven-day strip.
-- Review and correct recent entries in History using the same numeric log editor as the tracker.
-- Build derived metrics from habits and other derived metrics.
-- Inspect habits and metrics in week, month, and year Analytics grids or numeric bar charts.
-- Export and import the local database, or sync it with the optional backend.
+## What it does
 
-## Daily Tracker
+- Log binary and numeric habits in a date-based Daily Tracker with a shared editor,
+  configurable counter steps, preset deltas, and direct value correction.
+- Choose statistical defaults independently from numeric-editor picker defaults.
+- Define derived metrics from habits and other metrics using stable ID references.
+- Explore one habit or metric at a time in calendar grids and numeric bar charts.
+- Review recent logs, export/import a JSON backup, and optionally sync to a self-hosted
+  server.
+- Example: use Glass and Bottle presets for Water, track Coffee separately, and sum
+  both in a derived beverage metric with
+  `{habit:<water-uuid>} + {habit:<coffee-uuid>}`. Use the formula editor's token
+  selector to insert the actual IDs.
 
-Each active habit is displayed on a seven-day strip anchored to the selected date.
-Logging states are:
+## Screenshots
 
-- **Binary habits** cycle `missing -> done -> not done -> missing`.
-- **Numeric habits** open the shared numeric editor.
-- **Counters** offer `-step` and `+step` quick adjustments.
-- **Preset accumulators** offer configured presets and a custom delta.
+Screenshots are optional for this first release. To add them with minimal effort, place
+three anonymized captures in `docs/screenshots/` and embed them here:
 
-The numeric editor supports Save, Clear, Cancel, Escape-to-cancel, configured minimum
-and maximum values, and validation feedback. Missing cells use a dashed border. A
-recorded zero remains distinct from a missing or defaulted value.
+1. `daily-tracker.png` — the seven-day tracker with a binary habit and numeric values.
+2. `analytics.png` — an Analytics grid or numeric bar chart with useful variation.
+3. `derived-metric-editor.png` — the formula editor showing inserted UUID references
+   and a valid formula preview.
 
-## Derived metrics
+Keep the captures narrow and crop away browser/profile details. Add each using standard
+Markdown image syntax, for example `![Daily Tracker](docs/screenshots/daily-tracker.png)`.
 
-Create derived metrics under **Manage Habits**. A formula can reference active habits
-and other derived metrics:
+## User documentation
 
-- `H:<id>` or `H:"habit name"` for a habit value.
-- `M:<id>` or `M:"metric name"` for another derived metric.
-- Operators: `+`, `-`, `*`, `/`, and parentheses.
+- [User guide](docs/user_guide.md) — daily logging, defaults, formulas, Analytics, backup,
+  and sync.
+- Demo backup: `example/demo-project.json` (import it from Settings & Backup once added).
+- [Self-hosting the sync server](docs/self_hosting.md)
+- [Networking and HTTPS](docs/networking.md)
 
-Example: `H:"Weight" / H:"Steps"` (references and formula syntax are documented in the
-habit form). Derived metrics reject invalid formulas and circular references. Missing
-and default-value behavior is resolved per date.
+## Planned features
 
-The derived-metric `config_json` supports:
+Targets, saved plot views, and a dashboard are not implemented yet. The future direction
+is to let people define useful targets and save/reopen Analytics configurations, but
+the behavior and scope still need design. See the
+[preliminary requirements](plan/requirements/future.md) before treating these as coding
+requirements.
 
-- `default_value`: value used for unlogged dates in aggregation and Analytics.
-- `min_value` / `max_value`: supported metric bounds.
-- `color`: metric or habit display color.
-- `step`: counter quick-adjust step.
-- `presets`: preset accumulator labels, emojis, and deltas.
-- `default_picker_value`: prefilled numeric value or preset custom delta.
-
-For numeric Analytics scales, habit `config_json` also supports `min` and `max`. Values
-at or below `min` are transparent; values above `min` are tinted up to `max`.
-
-## Analytics
-
-Analytics selects one habit or derived metric at a time. Week, month, and year periods
-can be shown as grids or, for numeric metrics, bar charts.
-
-- Grid cells distinguish logged values, fixed/custom defaults, missing values, and
-  invalid calendar positions.
-- Bar resolutions cover day, week, and month windows.
-- Fixed and rolling day windows are available where applicable.
-- Coarse buckets use sum or average aggregation.
-- Analytics state is temporary and is not persisted as a plot view.
-
-## History
-
-History lists the 100 most recent active log rows. Edit opens the shared numeric popup
-for the habit and date. Clear removes the log for that date. Deleted habits retain their
-past log rows for history and sync purposes.
-
-## Backup and sync
-
-The Settings & Backup tab exports and imports a versioned JSON backup. Replace mode
-replaces local data; merge mode uses last-write-wins timestamps. Optional sync sends
-unsynced habit, log, derived-metric, and plot data to the configured backend.
-
-## Development
-
-Frontend:
-
-```bash
-cd frontend
-npm install
-npm test
-npm run build
-npm run dev
-```
-
-Backend:
-
-```bash
-cd backend
-pytest
-```
+The [requirements reference](plan/requirements.md) is the maintained source for shipped
+behavior and explicitly preliminary product ideas. The [developer toolchain guide](docs/dev_toolchain.md)
+covers local setup, tests, and builds.

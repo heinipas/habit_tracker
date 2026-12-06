@@ -210,23 +210,7 @@ async function drainInFlight(): Promise<void> {
   }
 }
 
-/**
- * Force Pull: fetch the entire server state (`last_synced_at = 0`, no push).
- * Server rows overwrite older local rows; local rows newer than the server
- * (or unknown to it) are kept and stay queued for the next push.
- */
-export async function forcePull(): Promise<void> {
-  const url = getServerUrl();
-  if (!url) return;
-  await drainInFlight();
-  await runSyncCycle(url, emptySyncRequest);
-}
-
-/** Force Push: queue every local row and push the full local database. */
-export async function forcePush(): Promise<void> {
-  const url = getServerUrl();
-  if (!url) return;
-  await drainInFlight();
+async function queueAllLocalRows(): Promise<void> {
   suppressTriggers += 1;
   try {
     await db.transaction(
@@ -242,6 +226,27 @@ export async function forcePush(): Promise<void> {
   } finally {
     suppressTriggers -= 1;
   }
+}
+
+/**
+ * Force Pull: fetch the entire server state (`last_synced_at = 0`, no push).
+ * Server rows overwrite older local rows; local rows newer than the server
+ * (or unknown to it) are kept and stay queued for the next push.
+ */
+export async function forcePull(): Promise<void> {
+  const url = getServerUrl();
+  if (!url) return;
+  await drainInFlight();
+  await queueAllLocalRows();
+  await runSyncCycle(url, emptySyncRequest);
+}
+
+/** Force Push: queue every local row and push the full local database. */
+export async function forcePush(): Promise<void> {
+  const url = getServerUrl();
+  if (!url) return;
+  await drainInFlight();
+  await queueAllLocalRows();
   await performSync();
 }
 
