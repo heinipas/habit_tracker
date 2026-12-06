@@ -9,6 +9,7 @@ import {
   clearAllData
 } from '../db/queries';
 import type { BackupPayload } from '../types';
+import { parseDerivedMetricConfig, serializeDerivedMetricConfig } from '../types';
 
 describe('Data Portability: Export and Import', () => {
   beforeEach(async () => {
@@ -70,6 +71,39 @@ describe('Data Portability: Export and Import', () => {
     expect(restoredDerived.length).toBe(1);
     expect(restoredDerived[0].formula).toBe('hydration / 2.0 * 100');
   });
+
+  it.each(['replace', 'merge'] as const)(
+    'preserves derived-metric config_json through export and %s import',
+    async (mode) => {
+      const config = { default_value: 8, min_value: 0, max_value: 24, color: '#8b5cf6' };
+
+      await db.derived_metrics.add({
+        id: crypto.randomUUID(),
+        name: 'Sleep Score',
+        emoji: '😴',
+        unit: 'h',
+        is_good: true,
+        formula: '{habit:sleep}',
+        config_json: serializeDerivedMetricConfig(config),
+        updated_at: Date.now(),
+        deleted: 0,
+        synced: 0
+      });
+
+      const backup = await exportDatabaseToJson();
+      expect(backup.derived_metrics).toHaveLength(1);
+      expect(parseDerivedMetricConfig(backup.derived_metrics[0].config_json)).toEqual(config);
+
+      await clearAllData();
+      await importDatabaseFromJson(backup, mode);
+
+      const restored = await db.derived_metrics.toArray();
+      expect(restored).toHaveLength(1);
+      expect(restored[0].name).toBe('Sleep Score');
+      expect(parseDerivedMetricConfig(restored[0].config_json)).toEqual(config);
+      expect(restored[0].synced).toBe(0);
+    }
+  );
 
   it('merges records using Last-Write-Wins on updated_at', async () => {
     const habitId = crypto.randomUUID();

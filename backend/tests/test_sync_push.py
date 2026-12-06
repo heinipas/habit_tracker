@@ -1,3 +1,6 @@
+import json
+
+
 def habit_row(habit_id="h1", updated_at=1000, name="Cycling", deleted=0, **extra):
     row = {
         "id": habit_id,
@@ -121,3 +124,52 @@ def test_all_four_tables_sync(client, auth_headers):
     assert body["derived_metrics"][0]["formula"].startswith("bike_km")
     assert len(body["plot_views"]) == 1
     assert body["plot_views"][0]["title"] == "Weekly"
+
+
+def test_derived_metric_config_roundtrips(client, auth_headers):
+    config = {
+        "default_value": 30.0,
+        "min_value": 0,
+        "max_value": 120,
+        "color": "#3b82f6",
+    }
+    push(
+        client,
+        auth_headers,
+        derived_metrics=[
+            {
+                "id": "m-config",
+                "name": "Focus Score",
+                "emoji": "🎯",
+                "unit": "pts",
+                "is_good": True,
+                "formula": "{habit:h1}",
+                "config_json": json.dumps(config),
+                "updated_at": 1000,
+                "deleted": 0,
+            }
+        ],
+    )
+
+    body = push(client, auth_headers)
+    metric = body["derived_metrics"][0]
+    assert metric["emoji"] == "🎯"
+    assert json.loads(metric["config_json"]) == config
+
+
+def test_derived_metric_config_defaults_for_legacy_payload(client, auth_headers):
+    push(
+        client,
+        auth_headers,
+        derived_metrics=[
+            {
+                "id": "m-legacy",
+                "name": "Legacy Metric",
+                "formula": "1",
+                "updated_at": 1000,
+            }
+        ],
+    )
+
+    body = push(client, auth_headers)
+    assert body["derived_metrics"][0]["config_json"] == "{}"
