@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Analytics } from './components/analytics/Analytics';
 import { DailyTracker } from './components/tracker/DailyTracker';
 import { HabitList } from './components/habits/HabitList';
 import { RecentLogsTable } from './components/history/RecentLogsTable';
@@ -9,7 +10,7 @@ import { useSync } from './sync/useSync';
 import { db } from './db/db';
 import packageJson from '../package.json';
 
-type Tab = 'tracker' | 'habits' | 'history' | 'settings';
+type Tab = 'tracker' | 'habits' | 'analytics' | 'history' | 'settings';
 
 // Frontend version shown in the footer (X.X.X, e.g. 0.1.0)
 const frontendVersion = packageJson.version;
@@ -47,6 +48,13 @@ export const App: React.FC = () => {
           </button>
           <button
             type="button"
+            onClick={() => setActiveTab('analytics')}
+            style={{ fontWeight: activeTab === 'analytics' ? 'bold' : 'normal' }}
+          >
+            Analytics
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab('history')}
             style={{ fontWeight: activeTab === 'history' ? 'bold' : 'normal' }}
           >
@@ -65,6 +73,7 @@ export const App: React.FC = () => {
       <main>
         {activeTab === 'tracker' && <DailyTracker />}
         {activeTab === 'habits' && <HabitList />}
+        {activeTab === 'analytics' && <Analytics />}
         {activeTab === 'history' && <RecentLogsTable />}
         {activeTab === 'settings' && (
           <>

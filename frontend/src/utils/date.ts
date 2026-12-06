@@ -11,8 +11,49 @@ const DATE_KEY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 /** Monday-first weekday initials used by the compact tracker strip. */
 export const WEEKDAY_INITIALS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as const;
 
+/** Month names used by the Analytics calendar grids. */
+export const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
+] as const;
+
+export const MONTH_SHORT_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec'
+] as const;
+
 function pad2(value: number): string {
   return String(value).padStart(2, '0');
+}
+
+/** Build a local `YYYY-MM-DD` key from calendar parts. */
+export function makeDateKey(year: number, month: number, day: number): string {
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+/** Number of days in a calendar month (`month` is 1-12). */
+export function daysInMonth(year: number, month: number): number {
+  return new Date(year, month, 0, 12, 0, 0, 0).getDate();
 }
 
 /** Format a Date using its local calendar parts as `YYYY-MM-DD`. */
@@ -79,6 +120,30 @@ export function startOfWeek(dateKey: string): string {
   return addDays(dateKey, -weekdayIndex(dateKey));
 }
 
+/** The first day of the month containing `dateKey`. */
+export function startOfMonth(dateKey: string): string {
+  const date = parseDateKey(dateKey);
+  return makeDateKey(date.getFullYear(), date.getMonth() + 1, 1);
+}
+
+/** The last day of the month containing `dateKey`. */
+export function endOfMonth(dateKey: string): string {
+  const date = parseDateKey(dateKey);
+  const year = date.getFullYear();
+  const month = date.getMonth() + 1;
+  return makeDateKey(year, month, daysInMonth(year, month));
+}
+
+/** The first day of the year containing `dateKey`. */
+export function startOfYear(dateKey: string): string {
+  return makeDateKey(parseDateKey(dateKey).getFullYear(), 1, 1);
+}
+
+/** The last day of the year containing `dateKey`. */
+export function endOfYear(dateKey: string): string {
+  return makeDateKey(parseDateKey(dateKey).getFullYear(), 12, 31);
+}
+
 /** Saturday or Sunday in local time. */
 export function isWeekend(dateKey: string): boolean {
   return weekdayIndex(dateKey) >= 5;
@@ -97,6 +162,12 @@ export function formatDateLabel(dateKey: string, locale?: string): string {
     month: 'short',
     day: 'numeric'
   });
+}
+
+/** Compact local date label, e.g. `6 Dec 2026`. */
+export function formatShortDate(dateKey: string): string {
+  const date = parseDateKey(dateKey);
+  return `${date.getDate()} ${MONTH_SHORT_NAMES[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 /**

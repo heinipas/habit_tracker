@@ -1,12 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import {
   addDays,
+  daysInMonth,
+  endOfMonth,
+  endOfYear,
   formatDateLabel,
+  formatShortDate,
   getTrailingDateKeys,
   isWeekend,
   isValidDateKey,
+  makeDateKey,
   parseDateKey,
+  startOfMonth,
   startOfWeek,
+  startOfYear,
   toDateKey,
   todayDateKey,
   weekdayIndex,
@@ -72,5 +79,28 @@ describe('local date utilities', () => {
 
   it('formats a human-readable local label', () => {
     expect(formatDateLabel('2026-12-06', 'en-US')).toBe('Sun, Dec 6, 2026');
+  });
+
+  it('builds date keys and month parts', () => {
+    expect(makeDateKey(2026, 12, 6)).toBe('2026-12-06');
+    expect(makeDateKey(2026, 3, 5)).toBe('2026-03-05');
+    expect(daysInMonth(2026, 2)).toBe(28);
+    expect(daysInMonth(2024, 2)).toBe(29);
+    expect(daysInMonth(2026, 12)).toBe(31);
+  });
+
+  it('computes month and year boundaries', () => {
+    expect(startOfMonth('2026-12-06')).toBe('2026-12-01');
+    expect(endOfMonth('2026-12-06')).toBe('2026-12-31');
+    expect(startOfMonth('2024-02-29')).toBe('2024-02-01');
+    expect(endOfMonth('2024-02-10')).toBe('2024-02-29');
+    expect(endOfMonth('2026-04-15')).toBe('2026-04-30');
+    expect(startOfYear('2026-06-15')).toBe('2026-01-01');
+    expect(endOfYear('2026-06-15')).toBe('2026-12-31');
+  });
+
+  it('formats a compact local date label', () => {
+    expect(formatShortDate('2026-12-06')).toBe('6 Dec 2026');
+    expect(formatShortDate('2024-02-29')).toBe('29 Feb 2024');
   });
 });
