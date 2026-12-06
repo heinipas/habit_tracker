@@ -96,7 +96,8 @@ Shared numeric edit popup:
   the prefill.
 - Hosts the numeric quick-adjust controls for the habit's widget type:
   - counter: the configured step `-step` / `+step` buttons;
-  - preset accumulator: preset quick-add buttons plus the custom-delta add control.
+  - preset accumulator: preset quick-add buttons labelled `EMOJI TEXT (+value)` plus
+    the custom-delta add control.
   Adjustments modify the draft value and only Save persists them.
 - Actions are icon-only: Save (upsert), Clear/Missing (soft-delete), and Cancel.
 - Reused by History for numeric habit logs in this sprint; binary history editing may

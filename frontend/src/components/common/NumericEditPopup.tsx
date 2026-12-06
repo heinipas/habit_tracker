@@ -18,6 +18,22 @@ interface NumericEditPopupProps {
 /** Round to 4 decimals to avoid float drift in quick-add controls. */
 const roundValue = (value: number): number => Math.round(value * 10000) / 10000;
 
+const controlHeight = '2.3rem';
+
+const inputStyle: React.CSSProperties = {
+  minHeight: controlHeight,
+  padding: '0.4rem 0.5rem',
+  boxSizing: 'border-box',
+  fontSize: '0.95rem'
+};
+
+const quickButtonStyle: React.CSSProperties = {
+  minHeight: controlHeight,
+  padding: '0.4rem 0.7rem',
+  fontSize: '0.9rem',
+  cursor: 'pointer'
+};
+
 /**
  * Shared numeric log editor used by the Daily Tracker strip (and later by
  * History). Saving upserts the log, clearing soft-deletes it, and cancelling
@@ -121,8 +137,8 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '2.4rem',
-    height: '2.4rem',
+    width: controlHeight,
+    height: controlHeight,
     padding: 0,
     fontSize: '1.15rem',
     cursor: 'pointer'
@@ -188,7 +204,7 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
               value={value}
               onChange={(event) => setValue(event.target.value)}
               disabled={busy}
-              style={{ width: '100%', padding: '0.35rem' }}
+              style={{ ...inputStyle, width: '100%' }}
             />
             {habit.unit && <span>{habit.unit}</span>}
           </div>
@@ -197,10 +213,10 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
             <div style={{ marginTop: '0.75rem' }}>
               <strong style={{ display: 'block', marginBottom: '0.35rem' }}>Quick adjust</strong>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button type="button" onClick={() => adjustDraft(-step)} disabled={busy}>
+                <button type="button" onClick={() => adjustDraft(-step)} disabled={busy} style={quickButtonStyle}>
                   -{step}
                 </button>
-                <button type="button" onClick={() => adjustDraft(step)} disabled={busy}>
+                <button type="button" onClick={() => adjustDraft(step)} disabled={busy} style={quickButtonStyle}>
                   +{step}
                 </button>
               </div>
@@ -218,9 +234,9 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
                       type="button"
                       onClick={() => adjustDraft(preset.delta)}
                       disabled={busy}
+                      style={quickButtonStyle}
                     >
-                      +{preset.delta}
-                      {preset.emoji ? ` ${preset.emoji}` : ''} {preset.label}
+                      {preset.emoji ? `${preset.emoji} ` : ''}{preset.label} (+{preset.delta})
                     </button>
                   ))}
                 </div>
@@ -233,9 +249,9 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
                   value={customDelta}
                   onChange={(event) => setCustomDelta(event.target.value)}
                   disabled={busy}
-                  style={{ width: '130px' }}
+                  style={{ ...inputStyle, width: '130px' }}
                 />
-                <button type="button" onClick={applyCustomDelta} disabled={busy}>
+                <button type="button" onClick={applyCustomDelta} disabled={busy} style={quickButtonStyle}>
                   Add
                 </button>
               </div>

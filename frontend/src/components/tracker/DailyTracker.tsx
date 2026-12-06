@@ -90,27 +90,37 @@ export const DailyTracker: React.FC = () => {
 
   return (
     <div>
-      <h2>Daily Tracker</h2>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '1rem',
+          marginBottom: '0.5rem'
+        }}
+      >
+        <h2 style={{ margin: 0 }}>Daily Tracker</h2>
+        {habits && habits.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setIsReordering((current) => !current)}
+            aria-pressed={isReordering}
+            style={{
+              padding: '0.2rem 0.5rem',
+              fontSize: '0.8rem',
+              fontWeight: isReordering ? 700 : 400
+            }}
+          >
+            {isReordering ? 'Done reordering' : 'Edit order'}
+          </button>
+        )}
+      </div>
       <DatePicker selectedDate={selectedDate} onDateChange={setSelectedDate} />
 
       {(!habits || habits.length === 0) ? (
         <p>No active habits yet. Go to <strong>Manage Habits</strong> to add your first habit!</p>
       ) : (
         <>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.75rem' }}>
-            <button
-              type="button"
-              onClick={() => setIsReordering((current) => !current)}
-              aria-pressed={isReordering}
-              style={{
-                padding: '0.25rem 0.6rem',
-                fontWeight: isReordering ? 700 : 400
-              }}
-            >
-              {isReordering ? 'Done reordering' : 'Edit order'}
-            </button>
-          </div>
-
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             {orderedHabits.map((habit, index) => {
               const logsByDate = logsByHabitAndDate.get(habit.id) ?? EMPTY_LOG_MAP;
