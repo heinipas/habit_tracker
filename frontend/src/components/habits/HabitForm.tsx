@@ -221,7 +221,9 @@ export const HabitForm: React.FC<HabitFormProps> = ({ existingHabit, onDone, onC
         )}
         <br />
         <small style={{ color: '#555' }}>
-          Shown as the habit's border color in the Daily Tracker.
+          Colors the tracker outline and done binary cells. In Analytics it colors
+          binary cells and bars; for numeric grids it colors the scale when Min and
+          Max are set.
         </small>
       </div>
 
@@ -306,7 +308,7 @@ export const HabitForm: React.FC<HabitFormProps> = ({ existingHabit, onDone, onC
         </small>
       </div>
 
-      {/* Optional background-scaling bounds for numeric tracker cells */}
+      {/* Optional color-scale bounds for numeric cells */}
       {dataType !== 'binary' && (
         <div style={{ marginBottom: '0.75rem' }}>
           <strong>Cell Color Scale (Optional): </strong>
@@ -337,8 +339,9 @@ export const HabitForm: React.FC<HabitFormProps> = ({ existingHabit, onDone, onC
             />
           </div>
           <small style={{ color: '#555' }}>
-            Set both or neither, with Max greater than Min. Used only for background
-            color scaling in the seven-day strip; values are never clamped.
+            Set both or neither, with Max greater than Min. Used only for numeric color
+            scaling in the Daily Tracker and Analytics grid; values are not rejected or
+            clamped.
           </small>
         </div>
       )}
@@ -359,7 +362,8 @@ export const HabitForm: React.FC<HabitFormProps> = ({ existingHabit, onDone, onC
               />
               <br />
               <small style={{ color: '#555' }}>
-                Pre-fills the custom delta field in the tracker.
+                Pre-fills the total for an unlogged date and the custom delta field in
+                the editor.
               </small>
             </div>
           ) : (

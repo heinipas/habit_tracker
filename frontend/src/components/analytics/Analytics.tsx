@@ -10,7 +10,7 @@ import { todayDateKey } from '../../utils/date';
 import { getContrastingTextColor, getHabitColor, getNumericColorScale } from '../../utils/habitDisplay';
 import {
   buildAnalyticsBarBuckets,
-  getAnalyticsBarWindow,
+  getAnalyticsQueryWindow,
   type AnalyticsBarAggregation,
   type AnalyticsBarMode,
   type AnalyticsBarResolution
@@ -181,19 +181,19 @@ export const Analytics: React.FC = () => {
         ? (resolution === 'day' ? 'day' : 'week')
         : resolution;
 
-  const barWindow = useMemo(
-    () => getAnalyticsBarWindow(period, effectiveResolution === 'day' ? barMode : 'fixed', anchorDate, effectiveResolution),
-    [period, effectiveResolution, barMode, anchorDate]
+  const queryWindow = useMemo(
+    () => getAnalyticsQueryWindow(period, effectiveView, barMode, anchorDate, effectiveResolution),
+    [period, effectiveView, barMode, anchorDate, effectiveResolution]
   );
 
   const logs = useLiveQuery(
     () =>
       db.habit_logs
         .where('date')
-        .between(barWindow.startDate, barWindow.endDate, true, true)
+        .between(queryWindow.startDate, queryWindow.endDate, true, true)
         .filter((log) => log.deleted === 0)
         .toArray(),
-    [barWindow.startDate, barWindow.endDate]
+    [queryWindow.startDate, queryWindow.endDate]
   );
 
   const dataset = useMemo(

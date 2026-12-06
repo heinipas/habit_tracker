@@ -13,8 +13,9 @@ Numeric habit configuration may include:
 - `presets`: ordered button definitions with label, optional emoji, and signed numeric
   delta.
 - `default_picker_value`: optional numeric-editor prefill.
-- `min` and `max`: optional pair for numeric editor validation and tracker-strip
-  visualization. Both must be set, and `max` must be greater than `min`.
+- `min` and `max`: optional pair for numeric tracker-strip and Analytics grid color
+  scaling; they do not constrain saved values. Both must be set, and `max` must be
+  greater than `min`.
 - `color`: optional habit color used for the habit outline and value tinting.
 
 Habits can be reordered in the Daily Tracker with **Edit order**. Soft-deleted habits
@@ -79,8 +80,8 @@ The same editor is used by History.
   the custom-delta field.
 - On a recorded date, the logged total populates the value field; picker defaults do
   not override it. The preset custom-delta field retains its configured prefill.
-- **Save** validates finite numeric input and configured `min`/`max` bounds before
-  writing. Bounds are not applied to derived results or used to clamp values.
+- **Save** validates finite numeric input before writing. Configured `min`/`max` bounds
+  are visual-only and do not reject or clamp logged values.
 - **Clear / mark missing** removes the active value by soft-deleting the log; a
   statistical default, if configured, will be visible again in the strip and Analytics.
 - **Cancel**, Escape, or clicking the backdrop closes without saving.
@@ -88,12 +89,10 @@ The same editor is used by History.
 ### Numeric color scale
 
 For numeric habits, `min` and `max` are optional but must be configured together with
-`max > min`. The numeric editor rejects values below `min` or above `max`; these
-bounds are validation limits, not a way to silently clamp the value. In the tracker
-strip, values at or below `min` are transparent; values between the bounds receive
-increasing tint up to `max`; values above `max` use the maximum tint. If no color is
-specified, the default scale color is used. Values already present in imported or
-legacy data are displayed without being clamped.
+`max > min`. They are visual-only and do not reject or clamp logged values. In the
+tracker strip, values at or below `min` are transparent; values between the bounds
+receive increasing tint up to `max`; values above `max` use the maximum tint. If no
+color is specified, the default scale color is used.
 
 The habit color also colors the habit fieldset outline. For binary habits, done cells
 are filled with this color and use a contrasting tick; numeric coloring requires a

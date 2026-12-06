@@ -39,11 +39,14 @@ Run frontend commands from `frontend/`:
 ```bash
 cd frontend
 npm ci
-npm run dev       # http://localhost:3000
+npm run dev       # http://localhost:3000/habit_tracker/
 npm test
 npm run build     # Type-checks and writes the production app to dist/
 npm run preview
 ```
+
+The `/habit_tracker/` path is the Vite base path. For backend CORS configuration, use
+the origin only (`http://localhost:3000`, without the path).
 
 ## Backend workflow
 

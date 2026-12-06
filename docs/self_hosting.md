@@ -42,7 +42,7 @@ docker compose logs -f habit-sync-server   # Ctrl-C to stop following
 
 ```bash
 curl http://127.0.0.1:8090/api/v1/health
-# {"status":"ok","server_time":1763856000000,"version":"0.1.0"}
+# {"status":"ok","server_time":1763856000000,"version":"0.1.1"}
 ```
 
 In the app: **Settings → Sync Server URL** (e.g. `https://raspberrypi.<n>.ts.net`),
@@ -82,7 +82,7 @@ replace the file, start container.
 | `API_KEY` | ✅ | — | Bearer token for `POST /api/v1/sync`; server refuses to start without it |
 | `CORS_ORIGINS` | recommended | *(none)* | Comma-separated frontend origins allowed by the browser (CORS). Without it, browser sync is blocked (curl still works) |
 | `DB_PATH` | no | `/app/data/habits.sqlite` | SQLite file location inside the container |
-| `APP_VERSION` | no | `dev` | Version string reported by `/api/v1/health` (set automatically in published images) |
+| `APP_VERSION` | no | Installed package version (or `dev` if unavailable) | Version reported by `/api/v1/health`. An unset value, `dev`, or `latest` uses the installed package version; numbered release builds set it from the Git tag. |
 
 ## 6. Building the image from source (optional)
 

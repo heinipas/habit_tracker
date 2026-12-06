@@ -4,7 +4,7 @@ import { setSyncState } from './store';
 
 /**
  * App-wide sync orchestration: registers local-write triggers, then reacts to
- * app open, tab focus, and network connectivity changes.
+ * app open, document visibility changes, and network connectivity changes.
  */
 export function useSync(): void {
   useEffect(() => {

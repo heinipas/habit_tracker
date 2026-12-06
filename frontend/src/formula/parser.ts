@@ -94,7 +94,13 @@ export function tokenizeFormula(source: string): FormulaTokenizeResult {
     const numberMatch = /^(?:\d+(?:\.\d*)?|\.\d+)/.exec(source.slice(position));
     if (numberMatch) {
       const raw = numberMatch[0];
-      tokens.push({ type: 'number', value: Number(raw), raw, position });
+      const value = Number(raw);
+      if (!Number.isFinite(value)) {
+        errors.push({ message: 'Numeric literal must be finite.', position });
+        position += raw.length;
+        continue;
+      }
+      tokens.push({ type: 'number', value, raw, position });
       position += raw.length;
       continue;
     }

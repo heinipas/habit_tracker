@@ -83,6 +83,20 @@ describe('Formula parsing and precedence', () => {
     }
   });
 
+  it('rejects non-finite literals and treats non-finite evaluation values as missing', () => {
+    const oversizedLiteral = parseFormula('9'.repeat(400));
+    expect(oversizedLiteral.ast).toBeNull();
+    expect(oversizedLiteral.errors[0]?.message).toBe('Numeric literal must be finite.');
+
+    expect(
+      evaluate('{habit:a} * {habit:b}', {
+        'habit:a': Number.MAX_VALUE,
+        'habit:b': Number.MAX_VALUE
+      })
+    ).toBeNull();
+    expect(evaluate('{habit:a}', { 'habit:a': Number.POSITIVE_INFINITY })).toBeNull();
+  });
+
   it('extracts unique stable references in source order', () => {
     const parsed = parseFormula('{habit:a} + {metric:b} * {habit:a}');
     expect(parsed.ast).not.toBeNull();

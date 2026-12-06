@@ -20,9 +20,9 @@ widget, it also shows:
   Additions modify the editable total; use **Save** to persist it. A negative custom
   delta can correct the total.
 
-Save validates the numeric value and any configured bounds. The **∅** button clears the
-entry and marks the date missing; it does not record zero. Cancel, Escape, or clicking
-outside leaves the stored value unchanged.
+Save validates the numeric value. Configured min/max values affect color scaling only.
+The **∅** button clears the entry and marks the date missing; it does not record zero.
+Cancel, Escape, or clicking outside leaves the stored value unchanged.
 
 ## Statistical defaults and input defaults
 
@@ -57,12 +57,13 @@ until saved. Configure each preset's delta in the unit used by that habit.
 
 ### Color and min/max
 
-An optional habit color outlines its tracker fieldset and colors done binary cells. For
-numeric habits, configure both **Min** and **Max**, with Max greater than Min, to enable
-the strip's numeric tint scale. The editor also rejects entries outside these bounds;
-it does not clamp values. At/below Min a cell is transparent; tint increases toward Max
-and stays at the maximum beyond it. If no color is selected, the scale uses its default
-blue.
+An optional habit color outlines its tracker fieldset and colors done binary cells. In
+Analytics, it colors binary cells and bars; for numeric grids it supplies the tint scale.
+For numeric habits, configure both **Min** and **Max**, with Max greater than Min, to
+enable numeric tint scaling in the tracker and Analytics grid. These bounds are visual
+only; they do not reject or clamp values. At/below Min a cell is transparent; tint
+increases toward Max and stays at the maximum beyond it. If no color is selected, the
+scale uses its default blue.
 
 Derived metrics have optional `color`, `min_value`, and `max_value` settings. They
 affect Analytics only: binary cells and bars use the configured color; numeric grid
@@ -136,9 +137,12 @@ the grid, not numeric bars.
 ## History
 
 History lists the 100 most recent active log rows. **Edit** opens the same editor used
-by the tracker (including binary status selection or numeric counter/preset controls);
-**Clear** marks an entry missing. Deleted habits' log rows are retained for sync/history
-purposes and cannot be edited when their habit definition is unavailable.
+by the tracker (including binary status selection or numeric counter/preset controls).
+**Delete** asks for confirmation, then removes the entry from active history. It has the
+same effect as **Clear / mark missing** in the editor: both soft-delete the log row,
+retaining it for sync. Entries for soft-deleted habits remain identifiable and editable
+while their habit record is available; if that record is unavailable, the entry is
+labeled **(Deleted Habit)** and cannot be edited.
 
 ## Backup and synchronization
 
@@ -149,8 +153,9 @@ logs, derived metrics, and plot views to a versioned JSON file.
 
 - **Merge** combines the backup with the current local data. Records are matched by ID:
   missing records are added, and for matching IDs the backup version replaces the local
-  one when its `updated_at` timestamp is equal or newer. Local records not present in
-  the backup remain. Imported records are queued for sync.
+  one only when its `updated_at` timestamp is newer. Equal timestamps keep the local
+  record. Local records not present in the backup remain. Imported records are queued
+  for sync.
 - **Replace** clears all four local collections, then loads the backup. Use this when
   you intend the backup to replace the data on this device. Imported records are queued
   for sync.

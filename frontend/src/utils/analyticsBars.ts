@@ -102,6 +102,21 @@ export function getAnalyticsBarWindow(
   };
 }
 
+export function getAnalyticsQueryWindow(
+  period: AnalyticsPeriod,
+  view: 'grid' | 'bars',
+  mode: AnalyticsBarMode,
+  anchorDate: string,
+  resolution: AnalyticsBarResolution
+): AnalyticsBarWindow {
+  return getAnalyticsBarWindow(
+    period,
+    view === 'bars' ? mode : 'fixed',
+    anchorDate,
+    resolution
+  );
+}
+
 function monthStart(dateKey: string): string {
   const date = parseDateKey(dateKey);
   return makeDateKey(date.getFullYear(), date.getMonth() + 1, 1);

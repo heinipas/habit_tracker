@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildAnalyticsBarBuckets,
   darkenAnalyticsBarColor,
-  getAnalyticsBarWindow
+  getAnalyticsBarWindow,
+  getAnalyticsQueryWindow
 } from '../utils/analyticsBars';
 
 describe('analytics bar windows', () => {
@@ -41,6 +42,21 @@ describe('analytics bar windows', () => {
     expect(getAnalyticsBarWindow('month', 'rolling', '2026-02-10', 'week')).toEqual({
       startDate: '2026-02-01',
       endDate: '2026-02-28'
+    });
+  });
+
+  it('keeps grid queries on the fixed calendar period regardless of the bar window', () => {
+    expect(
+      getAnalyticsQueryWindow('week', 'grid', 'rolling', '2026-12-03', 'day')
+    ).toEqual({
+      startDate: '2026-11-30',
+      endDate: '2026-12-06'
+    });
+    expect(
+      getAnalyticsQueryWindow('month', 'bars', 'rolling', '2026-02-10', 'day')
+    ).toEqual({
+      startDate: '2026-01-14',
+      endDate: '2026-02-10'
     });
   });
 });

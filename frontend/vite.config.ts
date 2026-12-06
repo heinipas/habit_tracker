@@ -6,9 +6,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 const pwaIconNames = ['pwa-192x192.svg', 'pwa-512x512.svg', 'pwa-maskable-512x512.svg'];
 
-// There is no public/ directory, so emit the PWA icons straight to dist root,
-// where the web app manifest expects them (and serve them in dev, where
-// generateBundle never runs).
+// The PWA manifest icons live in src/, not public/, so emit them straight to dist
+// root and serve them in dev, where generateBundle never runs.
 function pwaIcons(): Plugin {
   const srcDir = fileURLToPath(new URL('./src/', import.meta.url));
   return {
@@ -74,9 +73,8 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // Precache the icons too (they are not in a public/ dir, so the
-        // plugin's includeManifestIcons cannot pick them up), keeping the
-        // installed app's icons available offline.
+        // Precache the icons sourced from src/ so the installed app keeps them
+        // available offline.
         // manifest.webmanifest is added separately via additionalManifestEntries.
         globPatterns: ['**/*.{js,css,html,svg}']
       }

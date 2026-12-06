@@ -354,7 +354,7 @@ export async function importDatabaseFromJson(
 
       for (const incoming of payload.habits || []) {
         const existing = await db.habits.get(incoming.id);
-        if (!existing || incoming.updated_at >= existing.updated_at) {
+        if (!existing || incoming.updated_at > existing.updated_at) {
           // `synced = 0` queues the restored row for the next push.
           await db.habits.put({ ...incoming, synced: 0 });
           habitsUpserted++;
@@ -363,7 +363,7 @@ export async function importDatabaseFromJson(
 
       for (const incoming of payload.habit_logs || []) {
         const existing = await db.habit_logs.get(incoming.id);
-        if (!existing || incoming.updated_at >= existing.updated_at) {
+        if (!existing || incoming.updated_at > existing.updated_at) {
           await db.habit_logs.put({ ...incoming, synced: 0 });
           logsUpserted++;
         }
@@ -371,14 +371,14 @@ export async function importDatabaseFromJson(
 
       for (const incoming of payload.derived_metrics || []) {
         const existing = await db.derived_metrics.get(incoming.id);
-        if (!existing || incoming.updated_at >= existing.updated_at) {
+        if (!existing || incoming.updated_at > existing.updated_at) {
           await db.derived_metrics.put({ ...incoming, synced: 0 });
         }
       }
 
       for (const incoming of payload.plot_views || []) {
         const existing = await db.plot_views.get(incoming.id);
-        if (!existing || incoming.updated_at >= existing.updated_at) {
+        if (!existing || incoming.updated_at > existing.updated_at) {
           await db.plot_views.put({ ...incoming, synced: 0 });
         }
       }

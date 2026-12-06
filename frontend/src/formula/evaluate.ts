@@ -4,6 +4,10 @@ import type { FormulaAstNode, FormulaEvaluationSource, FormulaReference } from '
 
 type ReferenceValueResolver = (reference: FormulaReference) => number | null;
 
+function finiteOrNull(value: number | null): number | null {
+  return value !== null && Number.isFinite(value) ? value : null;
+}
+
 /**
  * Evaluate a parsed formula.
  *
@@ -17,15 +21,15 @@ export function evaluateFormulaAst(
 ): number | null {
   switch (ast.kind) {
     case 'number':
-      return ast.value;
+      return finiteOrNull(ast.value);
 
     case 'reference':
-      return resolveReference(ast.reference);
+      return finiteOrNull(resolveReference(ast.reference));
 
     case 'unary': {
       const operand = evaluateFormulaAst(ast.operand, resolveReference);
       if (operand === null) return null;
-      return ast.operator === '-' ? -operand : operand;
+      return finiteOrNull(ast.operator === '-' ? -operand : operand);
     }
 
     case 'arithmetic': {
@@ -35,14 +39,14 @@ export function evaluateFormulaAst(
 
       switch (ast.operator) {
         case '+':
-          return left + right;
+          return finiteOrNull(left + right);
         case '-':
-          return left - right;
+          return finiteOrNull(left - right);
         case '*':
-          return left * right;
+          return finiteOrNull(left * right);
         case '/':
           // Division by zero is missing rather than Infinity/NaN.
-          return right === 0 ? null : left / right;
+          return right === 0 ? null : finiteOrNull(left / right);
       }
     }
 

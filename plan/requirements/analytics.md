@@ -106,13 +106,13 @@ Week/month buckets support **Sum** and **Average**:
 Numeric habit cells use `config_json.min` / `max`; numeric derived-metric cells use
 `config_json.min_value` / `max_value`. Both require finite bounds with `max > min`.
 At/below minimum the cell is transparent; above minimum its tint increases up to the
-maximum. Analytics does not clamp values. Habit range bounds also validate numeric
-habit edits in the shared editor; derived-metric bounds are visual only and do not
-reject or clamp formula results.
+maximum. These bounds are visual-only: they do not reject or clamp habit logs or
+derived-metric results.
 
 Habit colors are configured in habit `config_json.color`; they color the tracker
-fieldset outline and binary done cells. Numeric habit grid cells are tinted only when
-both `min` and `max` are configured. Derived-metric colors use
+fieldset outline and binary done cells, as well as binary Analytics cells and bars.
+For numeric Analytics grids, the habit color supplies the tint when both `min` and
+`max` are configured. Derived-metric colors use
 `derived_metrics.config_json.color`; binary done cells use the color with contrasting
 glyph text, and numeric cells require the `min_value` / `max_value` scale pair. When a
 scale pair has no color, the default blue scale color is used.

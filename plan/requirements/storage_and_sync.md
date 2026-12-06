@@ -41,9 +41,10 @@ The version-1 JSON backup contains:
 ```
 
 Replace import clears/replaces local collections with the backup. Merge import upserts
-records using `updated_at` (newer wins). A restore makes imported records eligible for
-sync. Plot views are carried for forward compatibility even though no plot-view editor
-exists.
+records only when the incoming record's `updated_at` is strictly newer; equal timestamps
+keep the existing local record, matching sync's tie behavior. A restore makes imported
+records eligible for sync. Plot views are carried for forward compatibility even though
+no plot-view editor exists.
 
 ## Optional sync service
 
@@ -71,10 +72,10 @@ sync.
 
 The client supports:
 
-- Initial sync on app start, sync on visible-tab/focus and `online`, debounced sync
-  (about two seconds) after writes to any synced table, and a 30-second health check
-  while configured. A successful health check also requests sync. There is also a
-  manual **Sync Now** action.
+- Initial sync on app start, sync when the document becomes visible and on `online`,
+  debounced sync (about two seconds) after writes to any synced table, and a 30-second
+  health check while configured. A successful health check also requests sync. There
+  is also a manual **Sync Now** action.
 - Manual sync, force pull, and force push from Settings.
 - A status indicator and unsynced-count summary.
 

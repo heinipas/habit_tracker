@@ -117,14 +117,6 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
       setError('Choose either Not done or Done.');
       return;
     }
-    if (!isBinary && config.min !== undefined && parsed < config.min) {
-      setError(`Value must be at least ${config.min}.`);
-      return;
-    }
-    if (!isBinary && config.max !== undefined && parsed > config.max) {
-      setError(`Value must be at most ${config.max}.`);
-      return;
-    }
 
     setBusy(true);
     try {

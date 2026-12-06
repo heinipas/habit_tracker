@@ -153,4 +153,50 @@ describe('Data Portability: Export and Import', () => {
     expect(habit?.name).toBe('Updated Habit from Server');
     expect(habit?.updated_at).toBe(newTimestamp);
   });
+
+  it('keeps the existing record when a merge import has an equal timestamp', async () => {
+    const habitId = crypto.randomUUID();
+    const timestamp = 1000;
+
+    await db.habits.add({
+      id: habitId,
+      name: 'Existing Habit',
+      data_type: 'binary',
+      unit: null,
+      is_good: true,
+      default_value: 0,
+      widget_type: 'toggle',
+      config_json: '{}',
+      updated_at: timestamp,
+      deleted: 0,
+      synced: 1
+    });
+
+    const incomingBackup: BackupPayload = {
+      version: 1,
+      exported_at: Date.now(),
+      habits: [{
+        id: habitId,
+        name: 'Tied Backup Habit',
+        data_type: 'binary',
+        unit: null,
+        is_good: true,
+        default_value: 0,
+        widget_type: 'toggle',
+        config_json: '{}',
+        updated_at: timestamp,
+        deleted: 0,
+        synced: 1
+      }],
+      habit_logs: [],
+      derived_metrics: [],
+      plot_views: []
+    };
+
+    await importDatabaseFromJson(incomingBackup, 'merge');
+
+    const habit = await db.habits.get(habitId);
+    expect(habit?.name).toBe('Existing Habit');
+    expect(habit?.synced).toBe(1);
+  });
 });
