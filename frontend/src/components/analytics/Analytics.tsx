@@ -8,8 +8,16 @@ import type { AnalyticsPeriod } from '../../utils/calendar';
 import { buildCalendarGrid } from '../../utils/calendar';
 import { todayDateKey } from '../../utils/date';
 import { getContrastingTextColor, getHabitColor, getNumericColorScale } from '../../utils/habitDisplay';
+import {
+  buildAnalyticsBarBuckets,
+  getAnalyticsBarWindow,
+  type AnalyticsBarAggregation,
+  type AnalyticsBarMode,
+  type AnalyticsBarResolution
+} from '../../utils/analyticsBars';
 import { DatePicker } from '../common/DatePicker';
 import { AnalyticsGrid } from './AnalyticsGrid';
+import { AnalyticsBarChart } from './AnalyticsBarChart';
 
 type AnalyticsView = 'grid' | 'bars';
 
@@ -90,6 +98,9 @@ export const Analytics: React.FC = () => {
   const [anchorDate, setAnchorDate] = useState(() => todayDateKey());
   const [period, setPeriod] = useState<AnalyticsPeriod>('month');
   const [view, setView] = useState<AnalyticsView>('grid');
+  const [resolution, setResolution] = useState<AnalyticsBarResolution>('week');
+  const [barMode, setBarMode] = useState<AnalyticsBarMode>('fixed');
+  const [aggregation, setAggregation] = useState<AnalyticsBarAggregation>('average');
 
   const habits = useLiveQuery(() => db.habits.where('deleted').equals(0).toArray(), []) ?? [];
   const metrics =
@@ -163,15 +174,26 @@ export const Analytics: React.FC = () => {
     () => buildCalendarGrid(period, anchorDate),
     [period, anchorDate]
   );
+  const effectiveResolution: AnalyticsBarResolution =
+    period === 'week'
+      ? 'day'
+      : period === 'month'
+        ? (resolution === 'day' ? 'day' : 'week')
+        : resolution;
+
+  const barWindow = useMemo(
+    () => getAnalyticsBarWindow(period, effectiveResolution === 'day' ? barMode : 'fixed', anchorDate, effectiveResolution),
+    [period, effectiveResolution, barMode, anchorDate]
+  );
 
   const logs = useLiveQuery(
     () =>
       db.habit_logs
         .where('date')
-        .between(grid.startDate, grid.endDate, true, true)
+        .between(barWindow.startDate, barWindow.endDate, true, true)
         .filter((log) => log.deleted === 0)
         .toArray(),
-    [grid.startDate, grid.endDate]
+    [barWindow.startDate, barWindow.endDate]
   );
 
   const dataset = useMemo(
@@ -184,6 +206,19 @@ export const Analytics: React.FC = () => {
       (date: string): number | null =>
         selection ? resolveAnalyticsValue(selection, date, dataset) : null,
     [selection, dataset]
+  );
+  const barBuckets = useMemo(
+    () =>
+      buildAnalyticsBarBuckets({
+        period,
+        resolution: effectiveResolution,
+        mode: barMode,
+        aggregation,
+        anchorDate,
+        selectedDate: anchorDate,
+        getValue
+      }),
+    [period, effectiveResolution, barMode, aggregation, anchorDate, getValue]
   );
 
   const selectedLabel = selectedOption?.label ?? 'Metric';
@@ -264,7 +299,10 @@ export const Analytics: React.FC = () => {
                 key={option.value}
                 type="button"
                 aria-pressed={period === option.value}
-                onClick={() => setPeriod(option.value)}
+                onClick={() => {
+                  setPeriod(option.value);
+                  setResolution(option.value === 'week' ? 'day' : option.value === 'month' ? 'week' : 'month');
+                }}
                 style={toggleButtonStyle(period === option.value, accentColor)}
               >
                 {option.label}
@@ -298,7 +336,7 @@ export const Analytics: React.FC = () => {
               title={
                 isBinary
                   ? 'Bars are available for numeric metrics only.'
-                  : 'Bar view arrives in the next increment.'
+                  : 'Show numeric bars.'
               }
               style={{
                 ...toggleButtonStyle(effectiveView === 'bars', accentColor),
@@ -310,6 +348,100 @@ export const Analytics: React.FC = () => {
             </button>
           </div>
 
+          {effectiveView === 'bars' && (
+            <>
+              {period !== 'week' && (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    marginBottom: '0.5rem'
+                  }}
+                >
+                  <strong style={{ fontSize: '0.85rem' }}>Resolution</strong>
+                  {period === 'year' && (
+                  <button
+                    type="button"
+                    aria-pressed={resolution === 'month'}
+                    onClick={() => setResolution('month')}
+                    style={toggleButtonStyle(effectiveResolution === 'month', accentColor)}
+                  >
+                    Month
+                  </button>
+                )}
+                  <button
+                    type="button"
+                    aria-pressed={resolution === 'week'}
+                    onClick={() => setResolution('week')}
+                    style={toggleButtonStyle(effectiveResolution === 'week', accentColor)}
+                  >
+                    Week
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={resolution === 'day'}
+                    onClick={() => setResolution('day')}
+                    style={toggleButtonStyle(effectiveResolution === 'day', accentColor)}
+                  >
+                    Day
+                  </button>
+                </div>
+              )}
+
+              {effectiveResolution === 'day' && (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    marginBottom: '0.5rem'
+                  }}
+                >
+                  <strong style={{ fontSize: '0.85rem' }}>Window</strong>
+                  {(['fixed', 'rolling'] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={barMode === option}
+                      onClick={() => setBarMode(option)}
+                      style={toggleButtonStyle(barMode === option, accentColor)}
+                    >
+                      {option === 'fixed' ? 'Fixed' : 'Rolling'}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {effectiveResolution !== 'day' && (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    marginBottom: '1rem'
+                  }}
+                >
+                  <strong style={{ fontSize: '0.85rem' }}>Aggregate</strong>
+                  {(['average', 'sum'] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={aggregation === option}
+                      onClick={() => setAggregation(option)}
+                      style={toggleButtonStyle(aggregation === option, accentColor)}
+                    >
+                      {option === 'sum' ? 'Sum' : 'Average'}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
           <div style={{ marginBottom: '0.5rem' }}>
             <h3 style={{ margin: 0 }}>
               {selectedLabel}
@@ -319,9 +451,12 @@ export const Analytics: React.FC = () => {
           </div>
 
           {effectiveView === 'bars' ? (
-            <p style={{ color: '#6b7280' }}>
-              Bar charts are not available yet. Use the grid view for now.
-            </p>
+            <AnalyticsBarChart
+              buckets={barBuckets}
+              selectedColor={accentColor}
+              unit={selectedUnit}
+              resolution={effectiveResolution}
+            />
           ) : (
             <AnalyticsGrid
               model={grid}
@@ -344,11 +479,21 @@ export const Analytics: React.FC = () => {
               fontSize: '0.78rem'
             }}
           >
-            <span>Dashed cell = missing</span>
-            <span>Empty cell = invalid date</span>
-            <span>Darker border = weekend</span>
-            <span>Dark outline = selected day</span>
-            <span>Click a day to select it</span>
+            {effectiveView === 'grid' ? (
+              <>
+                <span>Dashed cell = missing</span>
+                <span>Empty cell = invalid date</span>
+                <span>Darker border = weekend</span>
+                <span>Dark outline = selected day</span>
+                <span>Click a day to select it</span>
+              </>
+            ) : (
+              <>
+                {effectiveResolution === 'day' && <span>Darker fill = weekend</span>}
+                <span>Charcoal outline = selected day or bucket</span>
+                <span>Bars use the metric color</span>
+              </>
+            )}
           </div>
         </>
       )}

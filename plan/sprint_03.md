@@ -46,6 +46,8 @@ and do **not** read or write `plot_views` in this sprint.
 | Missing operands | Use the habit/metric **statistical default** when no log exists; otherwise missing. |
 | Formula typing | Arithmetic is numeric, comparisons/logical are binary. Binary↔numeric mixing is rejected (e.g. `(a > b) + c`), but numeric arithmetic inside a comparison (e.g. `(a + b) > c`) is valid. |
 | Bar resolution | Configurable: year → month/week/day, month → week/day, week → day. Bars only; grids use fixed period layouts. |
+| Bar window | `fixed | rolling` is available only at day resolution. Month/week resolutions always use the fixed containing period; rolling windows are not meaningful for coarse buckets. |
+| Bar color | All bars use the selected habit or derived-metric color. Weekend bars use a slightly darker shade of that color. The selected/current day bucket has a distinct charcoal border. |
 | Bar aggregation | Sum/average user-selectable only when resolution is coarser than day. Averages exclude no-log days whose default is null. |
 | Grid default display | No-log days with a default render like recorded values. |
 | Analytics today marker | Not shown; only the selected day/bucket is highlighted. |
@@ -137,7 +139,8 @@ Controls:
   - `week`: `day`
   - `month`: `week | day` (default `week`)
   - `year`: `month | week | day` (default `month`)
-- Bars only: `fixed | rolling` and, when resolution is coarser than day,
+- Bars only: `fixed | rolling` at day resolution. When resolution is month or week,
+  the window is fixed and the rolling control is hidden. At coarser resolutions,
   `sum | average`.
 - Grids use fixed period layouts and have no resolution selector.
 
@@ -160,8 +163,9 @@ Bar rules:
 
 - Numeric only. Use Chart.js with a small reusable React wrapper.
 - Fixed = buckets inside the containing calendar period, clipped at boundaries.
-- Rolling = the same period-length window ending on the selected date, using the same
-  resolution and bucket logic.
+- Rolling = the same period-length window ending on the selected date. It is available
+  only at day resolution; month and week resolutions always use fixed containing-period
+  windows.
 - Buckets:
   - year + month → 12 monthly buckets
   - year + week → calendar weeks intersecting/ending in the window
@@ -180,6 +184,8 @@ Bar rules:
 - Highlight the bucket containing the selected date.
 - Weekend tint applies to day-resolution bars; aggregated buckets span multiple
   weekdays and therefore do not carry a single weekend tint.
+- Use the selected habit or derived-metric color for every bar. Darken that color slightly
+  for weekend bars. Use a thick charcoal border for the selected/current anchor bucket.
 - Tooltips show bucket label, date range, value, and aggregation.
 
 Analytics must not create, update, or delete `plot_views` rows. Selection, period,
@@ -366,8 +372,8 @@ resolution selector; Analytics performs no `plot_views` operations.
 Tasks:
 
 1. Add `chart.js` and a reusable React canvas wrapper.
-2. Build a pure bar-dataset builder covering fixed/rolling, year/month/week periods,
-   month/week/day resolutions, sum/average, and partial boundary buckets.
+2. Build a pure bar-dataset builder covering fixed/rolling day resolution and fixed
+   month/week resolutions for year/month/week periods, sum/average, and partial boundary buckets.
 3. Render resolved day values: custom defaults as bars, null-default missing days as no
    bar, and logged zero as a visible zero marker.
 4. Add selected-bucket highlighting, day-resolution weekend tint, labels, and tooltips.
@@ -375,7 +381,8 @@ Tasks:
 6. Add unit tests for bucket ranges, aggregation, average denominators excluding
    null-default missing days, and missing/zero/default handling.
 
-Acceptance: every period/resolution/mode combination produces correct buckets; day bars
+Acceptance: every period/resolution/window combination produces correct buckets; rolling
+is limited to day resolution, while coarse buckets use fixed windows. Day bars
 render defaults like recorded values and show no bar only for null-default missing days.
 
 ### Increment 6 — History reuse, documentation and polish
