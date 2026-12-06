@@ -49,6 +49,7 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
   onClose
 }) => {
   const config = parseHabitConfig(habit.config_json);
+  const isBinary = habit.data_type === 'binary';
   const step = config.step && config.step > 0 ? config.step : 1;
   const presets = config.presets ?? [];
   const pickerDefault =
@@ -63,6 +64,7 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const selectRef = useRef<HTMLSelectElement>(null);
 
   // Reset when the popup is reused for another habit/date.
   useEffect(() => {
@@ -72,7 +74,7 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
   }, [habit.id, date, log?.value, config.default_picker_value]);
 
   useEffect(() => {
-    inputRef.current?.focus();
+    (inputRef.current ?? selectRef.current)?.focus();
     inputRef.current?.select();
   }, []);
 
@@ -109,6 +111,18 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
     const parsed = Number(value);
     if (value.trim() === '' || !Number.isFinite(parsed)) {
       setError('Enter a valid number.');
+      return;
+    }
+    if (isBinary && parsed !== 0 && parsed !== 1) {
+      setError('Choose either Not done or Done.');
+      return;
+    }
+    if (!isBinary && config.min !== undefined && parsed < config.min) {
+      setError(`Value must be at least ${config.min}.`);
+      return;
+    }
+    if (!isBinary && config.max !== undefined && parsed > config.max) {
+      setError(`Value must be at most ${config.max}.`);
       return;
     }
 
@@ -164,6 +178,7 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="numeric-edit-title"
+        aria-describedby="numeric-edit-current"
         style={{
           width: '100%',
           maxWidth: '380px',
@@ -180,36 +195,53 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
         <p style={{ margin: '0 0 0.35rem 0', color: '#4b5563', fontSize: '0.9rem' }}>
           {formatDateLabel(date)}
         </p>
-        <p style={{ margin: '0 0 0.85rem 0', color: '#6b7280', fontSize: '0.85rem' }}>
+        <p id="numeric-edit-current" style={{ margin: '0 0 0.85rem 0', color: '#6b7280', fontSize: '0.85rem' }}>
           Current: <strong>{currentValueLabel}</strong>
           {habit.unit ? <span> ({habit.unit})</span> : null}
         </p>
 
         {error && (
-          <p style={{ color: '#b91c1c', margin: '0 0 0.75rem 0' }}>
+          <p role="alert" style={{ color: '#b91c1c', margin: '0 0 0.75rem 0' }}>
             <strong>{error}</strong>
           </p>
         )}
 
         <form onSubmit={handleSave}>
           <label htmlFor="numeric-edit-value" style={{ display: 'block', marginBottom: '0.35rem' }}>
-            <strong>Value</strong>
+            <strong>{isBinary ? 'Status' : 'Value'}</strong>
           </label>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <input
-              id="numeric-edit-value"
-              ref={inputRef}
-              type="number"
-              step="any"
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              disabled={busy}
-              style={{ ...inputStyle, width: '100%' }}
-            />
-            {habit.unit && <span>{habit.unit}</span>}
+            {isBinary ? (
+              <select
+                id="numeric-edit-value"
+                ref={selectRef}
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                disabled={busy}
+                style={{ ...inputStyle, width: '100%' }}
+              >
+                <option value="">Choose a status</option>
+                <option value="1">Done</option>
+                <option value="0">Not done</option>
+              </select>
+            ) : (
+              <>
+                <input
+                  id="numeric-edit-value"
+                  ref={inputRef}
+                  type="number"
+                  step="any"
+                  value={value}
+                  onChange={(event) => setValue(event.target.value)}
+                  disabled={busy}
+                  style={{ ...inputStyle, width: '100%' }}
+                />
+                {habit.unit && <span>{habit.unit}</span>}
+              </>
+            )}
           </div>
 
-          {habit.widget_type === 'counter' && (
+          {!isBinary && habit.widget_type === 'counter' && (
             <div style={{ marginTop: '0.75rem' }}>
               <strong style={{ display: 'block', marginBottom: '0.35rem' }}>Quick adjust</strong>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -223,7 +255,7 @@ export const NumericEditPopup: React.FC<NumericEditPopupProps> = ({
             </div>
           )}
 
-          {habit.widget_type === 'preset_accumulator' && (
+          {!isBinary && habit.widget_type === 'preset_accumulator' && (
             <div style={{ marginTop: '0.75rem' }}>
               <strong style={{ display: 'block', marginBottom: '0.35rem' }}>Quick add</strong>
               {presets.length > 0 && (

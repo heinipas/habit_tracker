@@ -31,9 +31,12 @@ export const App: React.FC = () => {
       >
         <h1 style={{ margin: '0 0 0.5rem 0' }}>Habit Tracker</h1>
         <SyncStatusIndicator />
-        <nav style={{ display: 'flex', gap: '0.5rem' }}>
+        <nav aria-label="Primary" role="tablist" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'tracker'}
+            aria-controls="app-content"
             onClick={() => setActiveTab('tracker')}
             style={{ fontWeight: activeTab === 'tracker' ? 'bold' : 'normal' }}
           >
@@ -41,6 +44,9 @@ export const App: React.FC = () => {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'analytics'}
+            aria-controls="app-content"
             onClick={() => setActiveTab('analytics')}
             style={{ fontWeight: activeTab === 'analytics' ? 'bold' : 'normal' }}
           >
@@ -48,6 +54,9 @@ export const App: React.FC = () => {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'habits'}
+            aria-controls="app-content"
             onClick={() => setActiveTab('habits')}
             style={{ fontWeight: activeTab === 'habits' ? 'bold' : 'normal' }}
           >
@@ -55,6 +64,9 @@ export const App: React.FC = () => {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'history'}
+            aria-controls="app-content"
             onClick={() => setActiveTab('history')}
             style={{ fontWeight: activeTab === 'history' ? 'bold' : 'normal' }}
           >
@@ -62,6 +74,9 @@ export const App: React.FC = () => {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'settings'}
+            aria-controls="app-content"
             onClick={() => setActiveTab('settings')}
             style={{ fontWeight: activeTab === 'settings' ? 'bold' : 'normal' }}
           >
@@ -70,7 +85,7 @@ export const App: React.FC = () => {
         </nav>
       </header>
 
-      <main>
+      <main id="app-content" role="tabpanel">
         {activeTab === 'tracker' && <DailyTracker />}
         {activeTab === 'habits' && <HabitList />}
         {activeTab === 'analytics' && <Analytics />}
