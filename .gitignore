@@ -5,6 +5,7 @@ dist/
 .vite/
 *.log
 opencode.json
+test_data/
 
 # Sync server (SQLite data, Python caches)
 data/

@@ -1,5 +1,7 @@
 import { db } from './db';
-import type { Habit, HabitLog, BackupPayload } from '../types';
+import type { Habit, HabitLog, BackupPayload, DerivedMetric } from '../types';
+import { analyzeFormula } from '../formula';
+import { parseDerivedMetricConfig, serializeDerivedMetricConfig } from '../types';
 
 /**
  * Get all active (non-deleted) habits
@@ -72,6 +74,102 @@ export async function reorderHabits(orderedIds: string[]): Promise<void> {
  */
 export async function softDeleteHabit(id: string): Promise<void> {
   await db.habits.update(id, {
+    deleted: 1,
+    updated_at: Date.now(),
+    synced: 0
+  });
+}
+
+/**
+ * Get all active (non-deleted) derived metrics
+ */
+export async function getActiveDerivedMetrics(): Promise<DerivedMetric[]> {
+  return await db.derived_metrics.where('deleted').equals(0).toArray();
+}
+
+export type SaveDerivedMetricInput = Omit<
+  DerivedMetric,
+  'id' | 'updated_at' | 'deleted' | 'synced'
+> & { id?: string };
+
+/**
+ * Save or update a derived metric.
+ *
+ * The formula is validated against the current habits and metrics before it is
+ * stored, so invalid definitions cannot be persisted even if the form is
+ * bypassed. Soft-deleted/unknown references, self references, cycles, and type
+ * errors all block saving.
+ */
+export async function saveDerivedMetric(
+  input: SaveDerivedMetricInput
+): Promise<DerivedMetric> {
+  const name = input.name.trim();
+  if (!name) {
+    throw new Error('Derived metric name is required.');
+  }
+
+  const now = Date.now();
+  const id = input.id || crypto.randomUUID();
+  const formula = input.formula.trim();
+  const configJson = serializeDerivedMetricConfig(
+    parseDerivedMetricConfig(input.config_json)
+  );
+
+  const [habits, metrics] = await Promise.all([
+    db.habits.toArray(),
+    db.derived_metrics.toArray()
+  ]);
+
+  const prospective: DerivedMetric = {
+    id,
+    name,
+    emoji: input.emoji ? input.emoji.trim() || null : null,
+    unit: input.unit ? input.unit.trim() || null : null,
+    is_good: input.is_good,
+    formula,
+    config_json: configJson,
+    updated_at: now,
+    deleted: 0,
+    synced: 0
+  };
+
+  const validation = analyzeFormula(formula, {
+    habits: habits.map((habit) => ({
+      id: habit.id,
+      name: habit.name,
+      emoji: habit.emoji,
+      data_type: habit.data_type,
+      deleted: habit.deleted
+    })),
+    metrics: metrics
+      .filter((metric) => metric.id !== id)
+      .concat(prospective)
+      .map((metric) => ({
+        id: metric.id,
+        name: metric.name,
+        emoji: metric.emoji,
+        formula: metric.formula,
+        config_json: metric.config_json,
+        deleted: metric.deleted
+      })),
+    selfMetricId: id
+  });
+
+  if (!validation.isValid) {
+    throw new Error(
+      validation.errors[0]?.message || 'Invalid derived-metric formula.'
+    );
+  }
+
+  await db.derived_metrics.put(prospective);
+  return prospective;
+}
+
+/**
+ * Soft delete a derived metric
+ */
+export async function softDeleteDerivedMetric(id: string): Promise<void> {
+  await db.derived_metrics.update(id, {
     deleted: 1,
     updated_at: Date.now(),
     synced: 0

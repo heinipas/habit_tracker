@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { softDeleteHabit } from '../../db/queries';
+import { findReferencingMetrics } from '../../formula';
+import { DerivedMetricList } from './DerivedMetricList';
 import { HabitForm } from './HabitForm';
 import type { Habit } from '../../types';
 
@@ -15,9 +17,26 @@ export const HabitList: React.FC = () => {
     []
   );
 
+  const derivedMetrics = useLiveQuery(
+    () => db.derived_metrics.where('deleted').equals(0).toArray(),
+    []
+  ) ?? [];
+
   const handleDelete = async (habit: Habit) => {
     const habitTitle = `${habit.emoji ? `${habit.emoji} ` : ''}${habit.name}`;
-    if (window.confirm(`Are you sure you want to delete "${habitTitle}"? Past logs will be preserved.`)) {
+    const referencing = findReferencingMetrics({ kind: 'habit', id: habit.id }, derivedMetrics);
+    const warning =
+      referencing.length > 0
+        ? `\n\nThe following derived metrics reference this habit and will become invalid:\n- ${referencing
+            .map((metric) => metric.name || metric.id)
+            .join('\n- ')}`
+        : '';
+
+    if (
+      window.confirm(
+        `Are you sure you want to delete "${habitTitle}"? Past logs will be preserved.${warning}`
+      )
+    ) {
       await softDeleteHabit(habit.id);
     }
   };
@@ -89,6 +108,8 @@ export const HabitList: React.FC = () => {
           </tbody>
         </table>
       )}
+
+      <DerivedMetricList />
     </div>
   );
 };
