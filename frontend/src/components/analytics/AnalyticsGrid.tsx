@@ -1,16 +1,27 @@
 import React from 'react';
-import { describeAnalyticsValue } from '../../utils/analytics';
+import { describeAnalyticsValue, type AnalyticsCellTheme } from '../../utils/analytics';
 import type { CalendarCell, CalendarGridModel } from '../../utils/calendar';
 import { weekdayTitle } from '../../utils/calendar';
 import { formatDateLabel } from '../../utils/date';
+import { getContrastingTextColor, getNumericCellBackground } from '../../utils/habitDisplay';
 
 interface AnalyticsGridProps {
   model: CalendarGridModel;
   metricLabel: string;
   unit: string | null;
   isBinary: boolean;
+  /** Min/max tint scale and binary fill color for the selected metric. */
+  theme: AnalyticsCellTheme;
   getValue: (date: string) => number | null;
+  /** Called when the user clicks a valid date cell to select it. */
+  onSelectDate: (date: string) => void;
 }
+
+const WEEKDAY_BORDER = '#d1d5db';
+const WEEKEND_BORDER = '#6b7280';
+
+/** Fixed cell width for the year grid so column widths never depend on values. */
+const CELL_WIDTH = '2.6rem';
 
 const headerStyle: React.CSSProperties = {
   padding: '0 0 0.25rem 0',
@@ -34,60 +45,96 @@ const rowHeaderStyle: React.CSSProperties = {
   whiteSpace: 'nowrap'
 };
 
-const invalidCellStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  minWidth: '1.7rem',
-  height: '1.9rem',
-  border: '1px solid #e5e7eb',
-  borderRadius: '4px',
-  background:
-    'repeating-linear-gradient(45deg, #f9fafb, #f9fafb 3px, #e5e7eb 3px, #e5e7eb 6px)',
-  color: '#9ca3af',
-  fontSize: '0.7rem'
-};
+function borderFor(cell: Pick<CalendarCell, 'isWeekend'>): string {
+  return cell.isWeekend ? WEEKEND_BORDER : WEEKDAY_BORDER;
+}
 
-const outsideCellStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  minWidth: '1.7rem',
-  height: '1.9rem',
-  borderRadius: '4px',
-  color: '#d1d5db',
-  fontSize: '0.68rem'
-};
+/**
+ * Non-existent dates (e.g. 30 February) and adjacent-month padding days are
+ * invisible: no border, no content. The cell still occupies its slot so the
+ * Monday-first column alignment is preserved.
+ *
+ * `box` is the per-period sizing: fixed width in the year grid, filling the
+ * column in week/month views so neighbouring boxes touch.
+ */
+function emptyCellStyle(box: React.CSSProperties): React.CSSProperties {
+  return {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '1.9rem',
+    ...box,
+    backgroundColor: 'transparent'
+  };
+}
+
+interface ValueColors {
+  background: string | undefined;
+  color: string;
+}
+
+/**
+ * Cell coloring: numeric values are tinted between the configured min and max;
+ * binary "done" values fill with the configured color using a contrasting
+ * glyph. Missing values never carry color.
+ */
+function valueColors(
+  value: number | null,
+  isBinary: boolean,
+  theme: AnalyticsCellTheme
+): ValueColors {
+  if (value === null) return { background: undefined, color: '#111827' };
+
+  if (isBinary) {
+    if (value !== 0 && theme.binaryColor) {
+      return {
+        background: theme.binaryColor,
+        color: getContrastingTextColor(theme.binaryColor)
+      };
+    }
+    return { background: undefined, color: '#111827' };
+  }
+
+  return {
+    background: getNumericCellBackground(value, theme.numericScale),
+    color: '#111827'
+  };
+}
 
 function cellStyle(
   cell: CalendarCell,
-  state: 'missing' | 'zero' | 'value'
+  state: 'missing' | 'zero' | 'value',
+  colors: ValueColors,
+  box: React.CSSProperties
 ): React.CSSProperties {
+  const borderColor = borderFor(cell);
   const base: React.CSSProperties = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    minWidth: '1.7rem',
     height: '1.9rem',
+    ...box,
     padding: '0 0.15rem',
+    overflow: 'hidden',
     borderRadius: '4px',
-    backgroundColor: cell.isWeekend ? '#eef2f7' : 'transparent',
-    border: '1px solid transparent',
-    color: state === 'missing' ? '#9ca3af' : '#111827',
+    border: `1px solid ${borderColor}`,
+    backgroundColor: colors.background ?? 'transparent',
+    color: colors.color,
     fontSize: '0.7rem',
     fontVariantNumeric: 'tabular-nums',
-    fontWeight: state === 'value' ? 600 : 400,
+    fontWeight: 400,
     lineHeight: 1,
     whiteSpace: 'nowrap'
   };
 
+  // Days with no value keep a dashed border so missing stays distinguishable
+  // from a non-existent date (which renders without a border).
   if (state === 'missing') {
-    base.border = '1px dashed #d1d5db';
+    base.border = `1px dashed ${borderColor}`;
   }
 
   if (cell.isSelected) {
     base.boxShadow = 'inset 0 0 0 2px #111827';
-    base.fontWeight = 700;
   }
 
   return base;
@@ -105,9 +152,16 @@ export const AnalyticsGrid: React.FC<AnalyticsGridProps> = ({
   metricLabel,
   unit,
   isBinary,
-  getValue
+  theme,
+  getValue,
+  onSelectDate
 }) => {
   const isYear = model.period === 'year';
+  // Year columns are pinned to a fixed width; week/month cells fill their
+  // column so neighbouring boxes touch.
+  const cellBox: React.CSSProperties = isYear
+    ? { boxSizing: 'border-box', width: CELL_WIDTH, minWidth: CELL_WIDTH }
+    : { boxSizing: 'border-box', width: '100%' };
 
   return (
     <div style={{ overflowX: 'auto', paddingBottom: '0.25rem' }}>
@@ -149,10 +203,8 @@ export const AnalyticsGrid: React.FC<AnalyticsGridProps> = ({
                       <div
                         aria-label="Invalid date"
                         title="Invalid date"
-                        style={invalidCellStyle}
-                      >
-                        {'\u00b7'}
-                      </div>
+                        style={emptyCellStyle(cellBox)}
+                      />
                     </td>
                   );
                 }
@@ -160,15 +212,15 @@ export const AnalyticsGrid: React.FC<AnalyticsGridProps> = ({
                 if (!cell.inPeriod || cell.date === null) {
                   return (
                     <td key={`${row.key}-${index}`} style={{ padding: '1px' }}>
-                      <div aria-hidden="true" style={outsideCellStyle}>
-                        {cell.dayOfMonth}
-                      </div>
+                      <div aria-hidden="true" style={emptyCellStyle(cellBox)} />
                     </td>
                   );
                 }
 
-                const value = getValue(cell.date);
+                const date = cell.date;
+                const value = getValue(date);
                 const display = describeAnalyticsValue(value, isBinary);
+                const colors = valueColors(value, isBinary, theme);
                 const valueDescription =
                   display.state === 'missing'
                     ? 'missing'
@@ -179,17 +231,26 @@ export const AnalyticsGrid: React.FC<AnalyticsGridProps> = ({
                       : isBinary
                         ? 'done'
                         : `${display.label}${unit ? ` ${unit}` : ''}`;
-                const ariaLabel = `${formatDateLabel(cell.date)}: ${valueDescription}${
+                const ariaLabel = `${formatDateLabel(date)}: ${valueDescription}${
                   cell.isWeekend ? ' (weekend)' : ''
                 }${cell.isSelected ? ' (selected)' : ''}`;
 
                 return (
                   <td key={`${row.key}-${index}`} style={{ padding: '1px' }}>
                     <div
+                      role="button"
+                      tabIndex={0}
                       aria-label={ariaLabel}
                       aria-current={cell.isSelected ? 'date' : undefined}
                       title={ariaLabel}
-                      style={cellStyle(cell, display.state)}
+                      style={{ ...cellStyle(cell, display.state, colors, cellBox), cursor: 'pointer' }}
+                      onClick={() => onSelectDate(date)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          onSelectDate(date);
+                        }
+                      }}
                     >
                       {display.label}
                     </div>

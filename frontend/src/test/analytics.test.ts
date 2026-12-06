@@ -1,11 +1,18 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { AnalyticsGrid } from '../components/analytics/AnalyticsGrid';
 import {
   analyticsSelectionKey,
   createAnalyticsDataset,
   describeAnalyticsValue,
+  formatAnalyticsNumber,
+  getMetricColor,
+  getMetricNumericScale,
   parseAnalyticsSelectionKey,
   resolveAnalyticsValue
 } from '../utils/analytics';
+import { buildCalendarGrid, type CalendarGridModel } from '../utils/calendar';
 import { serializeDerivedMetricConfig, type DerivedMetric, type Habit, type HabitLog } from '../types';
 
 const DATE = '2026-12-06';
@@ -176,5 +183,210 @@ describe('describeAnalyticsValue', () => {
 
     expect(defaultDisplay).toEqual(recordedDisplay);
     expect(defaultDisplay).toEqual({ state: 'value', label: '7' });
+  });
+});
+
+describe('formatAnalyticsNumber', () => {
+  it('rounds floating point values to at most three significant digits', () => {
+    expect(formatAnalyticsNumber(6.666666666666667)).toBe('6.67');
+    expect(formatAnalyticsNumber(0.30000000000000004)).toBe('0.3');
+    expect(formatAnalyticsNumber(12.3456)).toBe('12.3');
+    expect(formatAnalyticsNumber(100.5)).toBe('101');
+    expect(formatAnalyticsNumber(0.000123456)).toBe('0.000123');
+  });
+
+  it('keeps integers exact', () => {
+    expect(formatAnalyticsNumber(0)).toBe('0');
+    expect(formatAnalyticsNumber(12)).toBe('12');
+    expect(formatAnalyticsNumber(123)).toBe('123');
+    expect(formatAnalyticsNumber(1234)).toBe('1234');
+    expect(formatAnalyticsNumber(123456)).toBe('123456');
+  });
+
+  it('is used for numeric grid labels', () => {
+    expect(describeAnalyticsValue(6.666666666666667, false)).toEqual({
+      state: 'value',
+      label: '6.67'
+    });
+    expect(describeAnalyticsValue(1234, false)).toEqual({
+      state: 'value',
+      label: '1234'
+    });
+  });
+});
+
+describe('metric coloring', () => {
+  it('reads the binary fill color from config_json', () => {
+    expect(getMetricColor(metric({ config_json: serializeDerivedMetricConfig({ color: '#ff0000' }) }))).toBe('#ff0000');
+    expect(getMetricColor(metric())).toBeNull();
+    expect(getMetricColor(metric({ config_json: '{"color":"  "}' }))).toBeNull();
+  });
+
+  it('builds a numeric tint scale only when both bounds are valid', () => {
+    expect(
+      getMetricNumericScale(
+        metric({ config_json: serializeDerivedMetricConfig({ min_value: 0, max_value: 100, color: '#00ff00' }) })
+      )
+    ).toEqual({ min: 0, max: 100, color: '#00ff00' });
+
+    // Missing color falls back to the default scale color.
+    expect(
+      getMetricNumericScale(
+        metric({ config_json: serializeDerivedMetricConfig({ min_value: 0, max_value: 10 }) })
+      )
+    ).toEqual({ min: 0, max: 10, color: '#3b82f6' });
+
+    // Only one bound, equal bounds, or no bounds: no scale.
+    expect(getMetricNumericScale(metric({ config_json: serializeDerivedMetricConfig({ min_value: 0 }) }))).toBeNull();
+    expect(
+      getMetricNumericScale(
+        metric({ config_json: serializeDerivedMetricConfig({ min_value: 10, max_value: 10 }) })
+      )
+    ).toBeNull();
+    expect(getMetricNumericScale(metric())).toBeNull();
+  });
+});
+
+interface RenderedCell {
+  attrs: Record<string, string>;
+  style: Record<string, string>;
+  content: string;
+}
+
+/** Render the grid to static HTML and parse the cell wrapper inside each `<td>`. */
+function renderCells(
+  model: CalendarGridModel,
+  getValue: (date: string) => number | null
+): RenderedCell[] {
+  const markup = renderToStaticMarkup(
+    createElement(AnalyticsGrid, {
+      model,
+      metricLabel: 'Test metric',
+      unit: 'kg',
+      isBinary: false,
+      theme: { binaryColor: null, numericScale: null },
+      getValue,
+      onSelectDate: () => {}
+    })
+  );
+
+  const cells: RenderedCell[] = [];
+  for (const td of markup.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)) {
+    const div = /<div\b([^>]*)>([\s\S]*?)<\/div>/.exec(td[1]);
+    if (!div) continue;
+
+    const attrs: Record<string, string> = {};
+    for (const attr of div[1].matchAll(/([\w-]+)="([^"]*)"/g)) {
+      attrs[attr[1]] = attr[2];
+    }
+
+    const style: Record<string, string> = {};
+    for (const declaration of (attrs.style ?? '').split(';')) {
+      const separator = declaration.indexOf(':');
+      if (separator > 0) {
+        style[declaration.slice(0, separator).trim()] = declaration.slice(separator + 1).trim();
+      }
+    }
+
+    cells.push({ attrs, style, content: div[2] });
+  }
+  return cells;
+}
+
+function hasBorder(cell: RenderedCell): boolean {
+  return Object.keys(cell.style).some(
+    (key) => key === 'border' || key.startsWith('border-')
+  );
+}
+
+describe('AnalyticsGrid cell rendering', () => {
+  it('renders invalid dates without a border or day number, keeping aria-label="Invalid date"', () => {
+    const grid = buildCalendarGrid('year', '2024-06-15');
+    const invalidCells = renderCells(grid, () => 0).filter(
+      (cell) => cell.attrs['aria-label'] === 'Invalid date'
+    );
+
+    // The 2024 year grid contains 30/31 February and 31 April etc.
+    expect(invalidCells.length).toBeGreaterThan(0);
+    for (const cell of invalidCells) {
+      expect(cell.attrs['aria-label']).toBe('Invalid date');
+      expect(cell.content).toBe('');
+      expect(hasBorder(cell)).toBe(false);
+    }
+  });
+
+  it('hides adjacent out-of-period days in month view without a border or day number', () => {
+    const grid = buildCalendarGrid('month', '2026-12-06');
+    const outsideCells = renderCells(grid, () => 0).filter(
+      (cell) => cell.attrs['aria-hidden'] === 'true'
+    );
+
+    // Leading 30 Nov and trailing 1-3 Jan padding cells.
+    expect(outsideCells).toHaveLength(4);
+    for (const cell of outsideCells) {
+      expect(cell.content).toBe('');
+      expect(hasBorder(cell)).toBe(false);
+    }
+  });
+
+  it('renders valid entries with non-bold text', () => {
+    const grid = buildCalendarGrid('month', '2026-12-06');
+    const cells = renderCells(grid, (date) => (date === '2026-12-01' ? 1.25 : 0));
+    const validCells = cells.filter(
+      (cell) => cell.attrs['aria-label'] && cell.attrs['aria-label'] !== 'Invalid date'
+    );
+
+    expect(validCells).toHaveLength(31);
+    for (const cell of validCells) {
+      expect(cell.style['font-weight']).toBe('400');
+    }
+
+    // Sanity: differently sized numbers really were rendered.
+    expect(validCells.some((cell) => cell.content === '1.25')).toBe(true);
+    expect(validCells.some((cell) => cell.content === '0')).toBe(true);
+  });
+
+  it('uses fixed 2.6rem year cells and column-filling week/month cells regardless of the value', () => {
+    // Year grid: every cell wrapper is a fixed 2.6rem so columns never
+    // depend on the numbers shown.
+    const yearCells = renderCells(buildCalendarGrid('year', '2024-06-15'), (date) =>
+      date === '2024-01-01' ? 1.25 : 0
+    );
+    expect(yearCells.length).toBeGreaterThan(0);
+    for (const cell of yearCells) {
+      expect(cell.style['width']).toBe('2.6rem');
+      expect(cell.style['min-width']).toBe('2.6rem');
+    }
+
+    // A year cell containing only "0" is exactly as wide as one containing "1.25".
+    const zeroCell = yearCells.find((cell) => cell.content === '0');
+    const decimalCell = yearCells.find((cell) => cell.content === '1.25');
+    expect(zeroCell).toBeDefined();
+    expect(decimalCell).toBeDefined();
+    expect(zeroCell?.style['width']).toBe(decimalCell?.style['width']);
+
+    // Week and month cells fill their column so neighbouring boxes touch.
+    for (const period of ['week', 'month'] as const) {
+      const cells = renderCells(buildCalendarGrid(period, '2026-12-06'), (date) =>
+        date === '2026-12-01' ? 1.25 : 0
+      );
+      expect(cells.length).toBeGreaterThan(0);
+      for (const cell of cells) {
+        expect(cell.style['width']).toBe('100%');
+      }
+    }
+  });
+
+  it('makes valid date cells clickable buttons', () => {
+    const grid = buildCalendarGrid('week', '2026-12-06');
+    const validCells = renderCells(grid, () => 0).filter(
+      (cell) => cell.attrs['aria-label'] && cell.attrs['aria-label'] !== 'Invalid date'
+    );
+
+    expect(validCells).toHaveLength(7);
+    for (const cell of validCells) {
+      expect(cell.attrs['role']).toBe('button');
+      expect(cell.attrs['tabindex']).toBe('0');
+    }
   });
 });

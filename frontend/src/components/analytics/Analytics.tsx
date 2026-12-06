@@ -3,10 +3,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { analyzeFormula, type FormulaValueType } from '../../formula';
 import type { DerivedMetric, Habit } from '../../types';
-import { createAnalyticsDataset, parseAnalyticsSelectionKey, resolveAnalyticsValue } from '../../utils/analytics';
+import { createAnalyticsDataset, getMetricColor, getMetricNumericScale, parseAnalyticsSelectionKey, resolveAnalyticsValue, type AnalyticsCellTheme } from '../../utils/analytics';
 import type { AnalyticsPeriod } from '../../utils/calendar';
 import { buildCalendarGrid } from '../../utils/calendar';
 import { todayDateKey } from '../../utils/date';
+import { getContrastingTextColor, getHabitColor, getNumericColorScale } from '../../utils/habitDisplay';
 import { DatePicker } from '../common/DatePicker';
 import { AnalyticsGrid } from './AnalyticsGrid';
 
@@ -67,12 +68,13 @@ function selectedTypeFor(
   return analysis.type;
 }
 
-const toggleButtonStyle = (active: boolean): React.CSSProperties => ({
+const toggleButtonStyle = (active: boolean, accent?: string | null): React.CSSProperties => ({
   padding: '0.25rem 0.6rem',
   fontSize: '0.85rem',
   fontWeight: active ? 700 : 400,
-  backgroundColor: active ? '#e0e7ff' : '#f9fafb',
-  border: `1px solid ${active ? '#6366f1' : '#d1d5db'}`,
+  backgroundColor: active ? (accent ?? '#e0e7ff') : '#f9fafb',
+  color: active && accent ? getContrastingTextColor(accent) : undefined,
+  border: `1px solid ${active ? (accent ?? '#6366f1') : '#d1d5db'}`,
   borderRadius: '5px',
   cursor: 'pointer'
 });
@@ -135,6 +137,27 @@ export const Analytics: React.FC = () => {
   );
   const isBinary = selectedType === 'binary';
   const effectiveView: AnalyticsView = isBinary && view === 'bars' ? 'grid' : view;
+
+  const cellTheme = useMemo<AnalyticsCellTheme>(() => {
+    if (selection?.kind === 'habit' && selectedHabit) {
+      return selectedHabit.data_type === 'binary'
+        ? { binaryColor: getHabitColor(selectedHabit) ?? null, numericScale: null }
+        : { binaryColor: null, numericScale: getNumericColorScale(selectedHabit) };
+    }
+    if (selection?.kind === 'metric' && selectedMetric) {
+      return isBinary
+        ? { binaryColor: getMetricColor(selectedMetric), numericScale: null }
+        : { binaryColor: null, numericScale: getMetricNumericScale(selectedMetric) };
+    }
+    return { binaryColor: null, numericScale: null };
+  }, [selection, selectedHabit, selectedMetric, isBinary]);
+
+  /** Accent used to shade active settings toggles when a color is configured. */
+  const accentColor = useMemo<string | null>(() => {
+    if (selectedHabit) return getHabitColor(selectedHabit) ?? null;
+    if (selectedMetric) return getMetricColor(selectedMetric) ?? null;
+    return null;
+  }, [selectedHabit, selectedMetric]);
 
   const grid = useMemo(
     () => buildCalendarGrid(period, anchorDate),
@@ -242,7 +265,7 @@ export const Analytics: React.FC = () => {
                 type="button"
                 aria-pressed={period === option.value}
                 onClick={() => setPeriod(option.value)}
-                style={toggleButtonStyle(period === option.value)}
+                style={toggleButtonStyle(period === option.value, accentColor)}
               >
                 {option.label}
               </button>
@@ -263,7 +286,7 @@ export const Analytics: React.FC = () => {
               type="button"
               aria-pressed={effectiveView === 'grid'}
               onClick={() => setView('grid')}
-              style={toggleButtonStyle(effectiveView === 'grid')}
+              style={toggleButtonStyle(effectiveView === 'grid', accentColor)}
             >
               Grid
             </button>
@@ -278,7 +301,7 @@ export const Analytics: React.FC = () => {
                   : 'Bar view arrives in the next increment.'
               }
               style={{
-                ...toggleButtonStyle(effectiveView === 'bars'),
+                ...toggleButtonStyle(effectiveView === 'bars', accentColor),
                 cursor: isBinary ? 'not-allowed' : 'pointer',
                 opacity: isBinary ? 0.45 : 1
               }}
@@ -305,7 +328,9 @@ export const Analytics: React.FC = () => {
               metricLabel={selectedLabel}
               unit={selectedUnit}
               isBinary={isBinary}
+              theme={cellTheme}
               getValue={getValue}
+              onSelectDate={setAnchorDate}
             />
           )}
 
@@ -320,9 +345,10 @@ export const Analytics: React.FC = () => {
             }}
           >
             <span>Dashed cell = missing</span>
-            <span>Hatched cell = invalid date</span>
-            <span>Grey tint = weekend</span>
+            <span>Empty cell = invalid date</span>
+            <span>Darker border = weekend</span>
             <span>Dark outline = selected day</span>
+            <span>Click a day to select it</span>
           </div>
         </>
       )}

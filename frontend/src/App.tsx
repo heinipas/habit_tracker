@@ -41,17 +41,17 @@ export const App: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('habits')}
-            style={{ fontWeight: activeTab === 'habits' ? 'bold' : 'normal' }}
-          >
-            Manage Habits
-          </button>
-          <button
-            type="button"
             onClick={() => setActiveTab('analytics')}
             style={{ fontWeight: activeTab === 'analytics' ? 'bold' : 'normal' }}
           >
             Analytics
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('habits')}
+            style={{ fontWeight: activeTab === 'habits' ? 'bold' : 'normal' }}
+          >
+            Manage Habits
           </button>
           <button
             type="button"

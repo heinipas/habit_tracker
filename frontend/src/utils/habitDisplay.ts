@@ -89,7 +89,8 @@ export interface NumericColorScale {
   color: string;
 }
 
-const DEFAULT_SCALE_COLOR = '#3b82f6';
+/** Fallback tint color when min/max are set without a color. */
+export const DEFAULT_SCALE_COLOR = '#3b82f6';
 
 /**
  * A min/max color scale is only usable when both bounds are finite and
