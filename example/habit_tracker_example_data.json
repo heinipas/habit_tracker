@@ -1,0 +1,410 @@
+{
+  "version": 1,
+  "exported_at": 1798115507524,
+  "habits": [
+    {
+      "id": "1cfadfea-4e35-4579-9e2b-98d9a01b7b84",
+      "name": "Coffee",
+      "emoji": "☕️",
+      "data_type": "float",
+      "unit": null,
+      "is_good": false,
+      "default_value": 0,
+      "widget_type": "counter",
+      "config_json": "{\"default_picker_value\":1,\"color\":\"#ff4013\",\"step\":1,\"min\":0,\"max\":5}",
+      "sort_order": 2,
+      "updated_at": 1798115372245,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "299a07a9-e539-4af6-9969-661662a09b42",
+      "name": "Water",
+      "emoji": "🚰",
+      "data_type": "float",
+      "unit": "L",
+      "is_good": true,
+      "default_value": 0,
+      "widget_type": "preset_accumulator",
+      "config_json": "{\"presets\":[{\"emoji\":\"\",\"label\":\"Glass\",\"delta\":0.25},{\"emoji\":\"\",\"label\":\"Small Bottle\",\"delta\":0.5},{\"emoji\":\"\",\"label\":\"Large Bottle\",\"delta\":1}],\"default_picker_value\":null,\"color\":\"#3a88fe\",\"min\":1,\"max\":3}",
+      "sort_order": 1,
+      "updated_at": 1798115372245,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "7381c7de-87ce-460a-8bfd-4a4829de1f22",
+      "name": "Sleep",
+      "emoji": "🛌",
+      "data_type": "float",
+      "unit": "h",
+      "is_good": true,
+      "default_value": null,
+      "widget_type": "counter",
+      "config_json": "{\"step\":0.5,\"default_picker_value\":7,\"color\":\"#40906c\",\"min\":5,\"max\":9}",
+      "sort_order": 0,
+      "updated_at": 1798115372245,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "d5664221-5999-4785-ab7b-9a20e37c19a8",
+      "name": "Stretching Break",
+      "emoji": "🤸🏻",
+      "data_type": "binary",
+      "unit": null,
+      "is_good": true,
+      "default_value": 0,
+      "widget_type": "toggle",
+      "config_json": "{\"color\":\"#e392fe\"}",
+      "sort_order": 3,
+      "updated_at": 1798115391106,
+      "deleted": 0,
+      "synced": 0
+    }
+  ],
+  "habit_logs": [
+    {
+      "id": "0b39cfb8-d9ad-4b69-9caa-4f7561adf548",
+      "habit_id": "7381c7de-87ce-460a-8bfd-4a4829de1f22",
+      "date": "2026-12-13",
+      "value": 7.5,
+      "updated_at": 1798114720182,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "23226375-01ac-4f72-a972-3a65017b09e0",
+      "habit_id": "1cfadfea-4e35-4579-9e2b-98d9a01b7b84",
+      "date": "2026-12-13",
+      "value": 5,
+      "updated_at": 1798114796470,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "2486f9ae-e045-4267-93df-91ea8a3f18d8",
+      "habit_id": "1cfadfea-4e35-4579-9e2b-98d9a01b7b84",
+      "date": "2026-12-12",
+      "value": 0,
+      "updated_at": 1798114745338,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "33e47d0a-f375-4f29-bb51-29db46cbdc43",
+      "habit_id": "299a07a9-e539-4af6-9969-661662a09b42",
+      "date": "2026-12-08",
+      "value": 2.5,
+      "updated_at": 1798115030356,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "357d8701-9c64-4615-84d4-d4cc8e8daa49",
+      "habit_id": "1cfadfea-4e35-4579-9e2b-98d9a01b7b84",
+      "date": "2026-12-11",
+      "value": 1,
+      "updated_at": 1798114740148,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "39bac6d0-8c72-46f2-afda-17177943f6cd",
+      "habit_id": "1cfadfea-4e35-4579-9e2b-98d9a01b7b84",
+      "date": "2026-12-15",
+      "value": 2,
+      "updated_at": 1798114800603,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "3e3a29a5-fb1c-46ae-960a-037d1c2b3f33",
+      "habit_id": "7381c7de-87ce-460a-8bfd-4a4829de1f22",
+      "date": "2026-12-14",
+      "value": 8,
+      "updated_at": 1798114727629,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "42d85732-106f-4b37-9167-b2cf2fba4ab3",
+      "habit_id": "299a07a9-e539-4af6-9969-661662a09b42",
+      "date": "2026-12-07",
+      "value": 1.75,
+      "updated_at": 1798115226598,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "46c9168d-0a66-4111-b6e6-f74b98a45754",
+      "habit_id": "299a07a9-e539-4af6-9969-661662a09b42",
+      "date": "2026-12-13",
+      "value": 2,
+      "updated_at": 1798114769754,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "4f9a3052-ae9a-44ed-8c0e-5c2ffac3c74c",
+      "habit_id": "d5664221-5999-4785-ab7b-9a20e37c19a8",
+      "date": "2026-12-18",
+      "value": 0,
+      "updated_at": 1798114665078,
+      "deleted": 1,
+      "synced": 0
+    },
+    {
+      "id": "5bcb71d3-b18d-4e4c-9f7e-fba915914441",
+      "habit_id": "7381c7de-87ce-460a-8bfd-4a4829de1f22",
+      "date": "2026-12-12",
+      "value": 7,
+      "updated_at": 1798115171372,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "5ecd89ec-fad1-455b-94b3-63ccd58c2c63",
+      "habit_id": "299a07a9-e539-4af6-9969-661662a09b42",
+      "date": "2026-12-10",
+      "value": 1.5,
+      "updated_at": 1798115103344,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "75628607-5600-4963-8131-42440a22585a",
+      "habit_id": "7381c7de-87ce-460a-8bfd-4a4829de1f22",
+      "date": "2026-12-16",
+      "value": 8,
+      "updated_at": 1798114818715,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "8ab40ad5-b678-4257-b77a-811049fbb128",
+      "habit_id": "1cfadfea-4e35-4579-9e2b-98d9a01b7b84",
+      "date": "2026-12-10",
+      "value": 3,
+      "updated_at": 1798114737791,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "8e2e3a98-7128-4a16-8743-952e9d919757",
+      "habit_id": "d5664221-5999-4785-ab7b-9a20e37c19a8",
+      "date": "2026-12-12",
+      "value": 1,
+      "updated_at": 1798114671684,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "8e905659-204b-470e-b8f2-c5a0423bfe69",
+      "habit_id": "d5664221-5999-4785-ab7b-9a20e37c19a8",
+      "date": "2026-12-16",
+      "value": 1,
+      "updated_at": 1798114674243,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "8f1d3d4c-6ac3-4925-9f55-c9cf2ea81ad1",
+      "habit_id": "7381c7de-87ce-460a-8bfd-4a4829de1f22",
+      "date": "2026-12-07",
+      "value": 8,
+      "updated_at": 1798115048885,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "8f6d6187-d6a8-402c-8189-68c4915df791",
+      "habit_id": "1cfadfea-4e35-4579-9e2b-98d9a01b7b84",
+      "date": "2026-12-14",
+      "value": 1,
+      "updated_at": 1798114798270,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "967ad313-2a27-40b2-ade2-d9a205c1c933",
+      "habit_id": "299a07a9-e539-4af6-9969-661662a09b42",
+      "date": "2026-12-11",
+      "value": 2,
+      "updated_at": 1798114931798,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "9c743798-941c-40f7-93c8-3424ea6b7226",
+      "habit_id": "d5664221-5999-4785-ab7b-9a20e37c19a8",
+      "date": "2026-12-10",
+      "value": 1,
+      "updated_at": 1798114671101,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "9e85eddb-ec83-43b4-9582-d1d47696201a",
+      "habit_id": "d5664221-5999-4785-ab7b-9a20e37c19a8",
+      "date": "2026-12-14",
+      "value": 1,
+      "updated_at": 1798114672552,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "a170367d-0ca5-4a1a-84a0-021093b0d0d9",
+      "habit_id": "d5664221-5999-4785-ab7b-9a20e37c19a8",
+      "date": "2026-12-08",
+      "value": 1,
+      "updated_at": 1798115064240,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "b1c43b8a-14f1-4bf0-8d30-bdcbacf8b495",
+      "habit_id": "7381c7de-87ce-460a-8bfd-4a4829de1f22",
+      "date": "2026-12-09",
+      "value": 8.5,
+      "updated_at": 1798115060741,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "b42d36bc-89a1-48ad-9ed8-1f6dd9b7e360",
+      "habit_id": "d5664221-5999-4785-ab7b-9a20e37c19a8",
+      "date": "2026-12-09",
+      "value": 1,
+      "updated_at": 1798115064790,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "b781e6cd-1fbc-4e85-aedb-208edc36e7de",
+      "habit_id": "299a07a9-e539-4af6-9969-661662a09b42",
+      "date": "2026-12-12",
+      "value": 2,
+      "updated_at": 1798114735278,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "c08d88e4-c01c-4b4e-aca7-665282b1d696",
+      "habit_id": "1cfadfea-4e35-4579-9e2b-98d9a01b7b84",
+      "date": "2026-12-08",
+      "value": 2,
+      "updated_at": 1798115040164,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "c404ef71-b1cf-455a-af49-4c9b1b3c0380",
+      "habit_id": "1cfadfea-4e35-4579-9e2b-98d9a01b7b84",
+      "date": "2026-12-09",
+      "value": 2,
+      "updated_at": 1798115042899,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "c7abc6cc-5fbc-41ad-9f79-34097e53e47a",
+      "habit_id": "d5664221-5999-4785-ab7b-9a20e37c19a8",
+      "date": "2026-12-15",
+      "value": 1,
+      "updated_at": 1798114756174,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "d13e5b80-24ac-4881-a6f8-9f3484809db3",
+      "habit_id": "d5664221-5999-4785-ab7b-9a20e37c19a8",
+      "date": "2026-12-07",
+      "value": 1,
+      "updated_at": 1798115063815,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "e284b8ec-61af-48f9-8310-76c70344c57b",
+      "habit_id": "d5664221-5999-4785-ab7b-9a20e37c19a8",
+      "date": "2026-12-13",
+      "value": 1,
+      "updated_at": 1798115196631,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "e4b1f998-c046-444b-8e84-c208942eb2f5",
+      "habit_id": "1cfadfea-4e35-4579-9e2b-98d9a01b7b84",
+      "date": "2026-12-16",
+      "value": 2,
+      "updated_at": 1798114806053,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "e7f14533-f6c1-47d4-a767-d6b192956658",
+      "habit_id": "7381c7de-87ce-460a-8bfd-4a4829de1f22",
+      "date": "2026-12-10",
+      "value": 5.5,
+      "updated_at": 1798115178081,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "f1d1cf30-6c87-4073-889a-f7c3ca3d4c8d",
+      "habit_id": "1cfadfea-4e35-4579-9e2b-98d9a01b7b84",
+      "date": "2026-12-07",
+      "value": 3,
+      "updated_at": 1798115236364,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "f5d94043-7422-40a6-8903-17fed6b6f538",
+      "habit_id": "299a07a9-e539-4af6-9969-661662a09b42",
+      "date": "2026-12-15",
+      "value": 2.5,
+      "updated_at": 1798114759542,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "fa006a61-04d9-4c79-84e6-cd51d3c0eb09",
+      "habit_id": "7381c7de-87ce-460a-8bfd-4a4829de1f22",
+      "date": "2026-12-11",
+      "value": 9,
+      "updated_at": 1798114707978,
+      "deleted": 0,
+      "synced": 0
+    }
+  ],
+  "derived_metrics": [
+    {
+      "id": "5adc90ae-7b40-44ba-aff1-be19c146b2cd",
+      "name": "Total beverages",
+      "emoji": "🥤",
+      "unit": "L",
+      "is_good": true,
+      "formula": "{habit:299a07a9-e539-4af6-9969-661662a09b42} + 0.1 * {habit:1cfadfea-4e35-4579-9e2b-98d9a01b7b84}",
+      "config_json": "{\"default_value\":0,\"min_value\":1,\"max_value\":3,\"color\":\"#0061ff\"}",
+      "updated_at": 1798114910823,
+      "deleted": 0,
+      "synced": 0
+    },
+    {
+      "id": "84918928-c0b5-445c-b0d3-cb59a5380890",
+      "name": "Healthy Day",
+      "emoji": "🎯",
+      "unit": null,
+      "is_good": true,
+      "formula": "({metric:5adc90ae-7b40-44ba-aff1-be19c146b2cd} >= 2) && ({habit:7381c7de-87ce-460a-8bfd-4a4829de1f22} >= 7) && {habit:d5664221-5999-4785-ab7b-9a20e37c19a8}",
+      "config_json": "{\"color\":\"#e63b7a\"}",
+      "updated_at": 1798114953373,
+      "deleted": 0,
+      "synced": 0
+    }
+  ],
+  "plot_views": []
+}
