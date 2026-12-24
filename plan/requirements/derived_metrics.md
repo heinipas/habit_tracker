@@ -31,17 +31,19 @@ operators:
 | Logical AND | `&&` |
 | Logical OR | `||` |
 
-Operators at each binary level are parsed left-associatively. Arithmetic operands must
-be numeric. Comparisons require operands of the same type and return binary. Logical
-operators require binary operands and return binary. Binary results are represented as
-`1` (true) or `0` (false).
+Operators at each binary level are parsed left-associatively. Arithmetic accepts numeric
+and binary operands; binary values participate as `1` or `0`, and arithmetic results
+are numeric. Unary `+` and `-` also accept binary operands and produce numeric results.
+Comparisons require operands of the same type and return binary. Logical operators
+require binary operands and return binary. Binary results are represented as `1` (true)
+or `0` (false).
 
 For numeric references `a`, `b`, and `c`, `(a + b) > c` is valid and returns binary.
-`(a > b) + c` is invalid because the comparison returns binary while arithmetic requires
-numeric operands. Parentheses group expressions but do not convert their result types.
+`(a > b) + c` is also valid and returns numeric because the binary comparison result is
+used as `1` or `0`. Parentheses group expressions but do not convert their result types.
 
-Functions, exponentiation, strings, casts, and implicit binary-to-numeric conversion are
-not part of the current formula language.
+Functions, exponentiation, strings, and explicit casts are not part of the current
+formula language.
 
 ## Validation and dependency rules
 

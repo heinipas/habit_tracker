@@ -134,7 +134,7 @@ describe('Derived metric CRUD', () => {
     ).rejects.toThrow(/cycle/i);
   });
 
-  it('blocks type errors and empty names', async () => {
+  it('allows binary arithmetic and rejects other invalid inputs', async () => {
     const habit = await createHabit('Done');
     await saveHabit({
       id: habit.id,
@@ -147,9 +147,12 @@ describe('Derived metric CRUD', () => {
       config_json: '{}'
     });
 
-    await expect(
-      saveDerivedMetric(metricInput({ formula: `({habit:${habit.id}} && {habit:${habit.id}}) + 1` }))
-    ).rejects.toThrow(/numeric operands|numeric operand/i);
+    const binaryArithmetic = await saveDerivedMetric(
+      metricInput({ formula: `{habit:${habit.id}} + {habit:${habit.id}} + 1` })
+    );
+    expect(binaryArithmetic.formula).toBe(
+      `{habit:${habit.id}} + {habit:${habit.id}} + 1`
+    );
 
     await expect(
       saveDerivedMetric(metricInput({ name: '   ', formula: '1' }))

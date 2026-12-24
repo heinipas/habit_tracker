@@ -124,12 +124,21 @@ describe('Formula type inference and validation', () => {
     ).toBe('binary');
   });
 
-  it('rejects binary values where numeric operands are required', () => {
+  it('allows binary values in arithmetic and infers numeric results', () => {
     const environment = { habits, metrics: [] };
     const binaryExpression = '({habit:bin} && {habit:bin})';
 
-    expect(analyzeFormula(`${binaryExpression} + 1`, environment).isValid).toBe(false);
-    expect(analyzeFormula(`-${binaryExpression}`, environment).isValid).toBe(false);
+    expect(analyzeFormula(`${binaryExpression} + 1`, environment)).toMatchObject({
+      isValid: true,
+      type: 'numeric'
+    });
+    expect(analyzeFormula(`-${binaryExpression}`, environment)).toMatchObject({
+      isValid: true,
+      type: 'numeric'
+    });
+    expect(
+      analyzeFormula('{habit:bin} + {habit:bin} + {habit:bin} + {habit:num}', environment)
+    ).toMatchObject({ isValid: true, type: 'numeric' });
   });
 
   it('rejects numeric values where binary operands are required', () => {

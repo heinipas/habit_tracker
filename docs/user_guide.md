@@ -95,15 +95,21 @@ Formulas support numeric literals, unary `+` and `-`, and these binary operators
 
 Use parentheses `( … )` to group expressions or change the usual precedence. From
 highest to lowest, precedence is parentheses/unary signs, `*` and `/`, `+` and `-`,
-comparisons, `&&`, then `||`. Arithmetic operators require numeric operands.
-Comparisons accept two numeric values or two binary values. Logical operators require
-binary operands. There is no automatic conversion from a binary value to a number, so
-a binary habit cannot be added directly to a numeric one.
+comparisons, `&&`, then `||`. Arithmetic accepts numeric and binary operands. Binary
+values participate as `1` (true/done) or `0` (false/not done), and arithmetic produces
+a numeric result. Comparisons accept two numeric values or two binary values. Logical
+operators require binary operands.
 
 For numeric references `a`, `b`, and `c`, `(a + b) > c` is valid and returns a binary
-result. `(a > b) + c` is invalid: the comparison returns binary, but addition requires
-numeric operands. In an actual formula, replace these shorthand names with reference
-tokens inserted by the formula editor.
+result. `(a > b) + c` is also valid: the comparison contributes `1` or `0` to the
+numeric sum. You can sum binary habits with numeric values, for example:
+
+```text
+{habit:<binary-1-uuid>} + {habit:<binary-2-uuid>} + {habit:<binary-3-uuid>} + {habit:<numeric-uuid>}
+```
+
+In an actual formula, replace these illustrative IDs with reference tokens inserted by
+the formula editor.
 
 You can combine arithmetic and binary logic by turning the numeric calculation into a
 comparison, then combining its binary result with another binary expression. For

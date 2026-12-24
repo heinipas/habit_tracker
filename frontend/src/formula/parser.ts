@@ -393,13 +393,7 @@ export function inferFormulaType(
       case 'unary': {
         const operand = visit(node.operand);
         if (!operand) return null;
-        if (operand !== 'numeric') {
-          errors.push({
-            message: `Unary "${node.operator}" requires a numeric operand.`,
-            position: node.position
-          });
-          return null;
-        }
+        // Binary values are encoded as 0/1 and can participate in arithmetic.
         return 'numeric';
       }
 
@@ -407,13 +401,7 @@ export function inferFormulaType(
         const left = visit(node.left);
         const right = visit(node.right);
         if (!left || !right) return null;
-        if (left !== 'numeric' || right !== 'numeric') {
-          errors.push({
-            message: `Operator "${node.operator}" requires numeric operands.`,
-            position: node.position
-          });
-          return null;
-        }
+        // Binary values are encoded as 0/1 and arithmetic results are numeric.
         return 'numeric';
       }
 
